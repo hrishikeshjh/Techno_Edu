@@ -40,6 +40,11 @@ export const VerifyEmailPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const res = await verifyEmail(email.trim(), code.trim());
+      if (res.alreadyVerified) {
+        setSuccessMsg('Email is already verified. Redirecting to sign in...');
+        setTimeout(() => navigate('/login', { replace: true }), 600);
+        return;
+      }
       setSuccessMsg('Email verified! Redirecting to your learning space...');
       setTimeout(() => {
         navigate(res.needsOnboarding ? '/onboarding' : '/dashboard', { replace: true });
@@ -121,6 +126,7 @@ export const VerifyEmailPage: React.FC = () => {
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
@@ -138,6 +144,7 @@ export const VerifyEmailPage: React.FC = () => {
               <input
                 type="text"
                 inputMode="numeric"
+                  autoComplete="one-time-code"
                 maxLength={10}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}

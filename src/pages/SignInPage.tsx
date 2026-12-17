@@ -109,13 +109,13 @@ export const SignInPage: React.FC = () => {
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) &&
     !errors.email;
 
-  const isPasswordValid = formData.password.length >= 6 && !errors.password;
+  const isPasswordValid = formData.password.length >= (isSignUp ? 8 : 1) && !errors.password;
 
   // Password strength calculator for sign-up
   const calculatePasswordStrength = (pass: string) => {
     if (!pass) return { score: 0, label: '', color: '' };
     let score = 0;
-    if (pass.length >= 6) score++;
+    if (pass.length >= 8) score++;
     if (pass.length >= 10) score++;
     if (/[0-9]/.test(pass)) score++;
     if (/[^A-Za-z0-9]/.test(pass) || /[A-Z]/.test(pass)) score++;
@@ -138,7 +138,8 @@ export const SignInPage: React.FC = () => {
     }
     if (field === 'password') {
       if (!value) return 'Password is required';
-      if (value.length < 6) return 'Password must be at least 6 characters';
+      // New passwords need 8+; existing accounts may still sign in with older ones.
+      if (isSignUp && value.length < 8) return 'Password must be at least 8 characters';
     }
     return undefined;
   };
@@ -841,7 +842,7 @@ export const SignInPage: React.FC = () => {
                         />
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-[#7F8795]">
-                        Use at least 6 characters with a mixture of letters & numbers
+                        Use at least 8 characters with a mixture of letters & numbers
                       </p>
                     </div>
                   )}

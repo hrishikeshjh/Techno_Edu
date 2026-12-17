@@ -130,7 +130,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
             transitionDelay: `${itemDelay}ms`,
             transitionTimingFunction: ENTRANCE_EASING,
             opacity: isVisible ? 1 : 0,
-            transform: isVisible ? 'translate3d(0, 0, 0) scale3d(1, 1, 1)' : getInitialTransform(animation),
+            transform: hasSettled ? 'none' : isVisible ? 'translate3d(0, 0, 0) scale3d(1, 1, 1)' : getInitialTransform(animation),
             willChange: hasSettled ? 'auto' : 'opacity, transform',
           };
           return (
@@ -149,7 +149,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
     transitionDelay: `${delay}ms`,
     transitionTimingFunction: ENTRANCE_EASING,
     opacity: isVisible ? 1 : 0,
-    transform: isVisible ? 'translate3d(0, 0, 0) scale3d(1, 1, 1)' : getInitialTransform(animation),
+    transform: hasSettled ? 'none' : isVisible ? 'translate3d(0, 0, 0) scale3d(1, 1, 1)' : getInitialTransform(animation),
     willChange: hasSettled ? 'auto' : 'opacity, transform',
   };
 

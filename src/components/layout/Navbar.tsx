@@ -179,10 +179,10 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isScrolled
-          ? 'bg-white/90 dark:bg-[#090A0C]/90 backdrop-blur-xl shadow-soft dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] border-b border-slate-200/70 dark:border-[#252932] py-1.5'
-          : 'bg-white dark:bg-[#090A0C] border-b border-slate-100 dark:border-[#252932] py-2.5'
+          ? 'bg-white/90 dark:bg-[#090A0C]/90 backdrop-blur-xl shadow-soft dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] border-b border-slate-200/70 dark:border-[#252932] py-2'
+          : 'bg-white dark:bg-[#090A0C] border-b border-slate-100 dark:border-[#252932] py-2'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -193,11 +193,15 @@ export const Navbar: React.FC = () => {
             <img
               src="/logo.png"
               alt="TechnoEdu"
+              width={1679}
+              height={449}
               className="h-8 sm:h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-105 block dark:hidden"
             />
             <img
               src="/logowhite.png"
               alt="TechnoEdu"
+              width={2100}
+              height={749}
               className="h-8 sm:h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-105 hidden dark:block"
             />
           </Link>
@@ -430,7 +434,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={toggleMobileMenu}
-              className="lg:hidden h-9 w-9 p-2 text-slate-600 dark:text-slate-300 hover:text-dark-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#15171C] rounded-xl transition-colors flex flex-col items-center justify-center gap-1"
+              className="lg:hidden h-11 w-11 p-2 text-slate-600 dark:text-slate-300 hover:text-dark-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#15171C] rounded-xl transition-colors flex flex-col items-center justify-center gap-1"
               aria-label="Toggle navigation"
               aria-expanded={mobileMenuOpen}
             >
@@ -447,7 +451,7 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div
           {...drawerSwipe}
-          className="lg:hidden bg-white dark:bg-[#090A0C] border-b border-slate-200 dark:border-[#252932] px-4 pt-3 pb-6 space-y-3 shadow-soft dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] safe-bottom max-h-[calc(100vh-65px)] overflow-y-auto overscroll-contain mobile-drawer-enter"
+          className="lg:hidden bg-white dark:bg-[#090A0C] border-b border-slate-200 dark:border-[#252932] px-4 pt-3 pb-6 space-y-3 shadow-soft dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] safe-bottom max-h-[calc(100dvh-65px)] overflow-y-auto overscroll-contain mobile-drawer-enter"
         >
           {/* Authenticated user banner in mobile drawer */}
           {isAuthenticated && user && (

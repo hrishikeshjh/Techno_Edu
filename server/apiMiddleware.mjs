@@ -26,38 +26,119 @@ function sendJson(res, statusCode, data) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Auth-Token');
   res.end(JSON.stringify(data));
 }
+
+// Credentialed API: reflect only trusted origins, never '*'. Same-host and
+// the configured APP_URL are trusted; localhost is trusted outside production
+// (Vite dev/preview). Set APP_URL to the deployed frontend origin.
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  res.setHeader('Vary', 'Origin');
+  let allowed = false;
+  try {
+    const originUrl = new URL(origin);
+    const host = req.headers.host;
+    const configured = [process.env.APP_URL, process.env.VITE_APP_URL]
+      .filter(Boolean)
+      .map((u) => { try { return new URL(u).origin; } catch { return null; } });
+    allowed =
+      configured.includes(originUrl.origin) ||
+      (host && originUrl.host === host) ||
+      (process.env.NODE_ENV !== 'production' &&
+        ['localhost', '127.0.0.1'].includes(originUrl.hostname));
+  } catch {
+    allowed = false;
+  }
+  if (allowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Auth-Token');
+  }
+}
+
+// Minimal in-memory rate limiter for auth endpoints. Per-instance only
+// (serverless instances each have their own window) — a first line of
+// defence against credential stuffing, not a distributed guarantee.
+const rateLimitBuckets = new Map();
+function checkRateLimit(req, res, key, limit, windowMs) {
+  const forwarded = req.headers['x-forwarded-for'];
+  const ip = (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) ||
+    req.socket?.remoteAddress || 'unknown';
+  const bucketKey = `${key}:${ip}`;
+  const now = Date.now();
+  const bucket = (rateLimitBuckets.get(bucketKey) || []).filter((t) => now - t < windowMs);
+  if (bucket.length >= limit) {
+    const retryAfter = Math.max(1, Math.ceil((windowMs - (now - bucket[0])) / 1000));
+    res.setHeader('Retry-After', String(retryAfter));
+    sendJson(res, 429, { error: 'Too many attempts. Please wait a bit and try again.' });
+    return false;
+  }
+  bucket.push(now);
+  rateLimitBuckets.set(bucketKey, bucket);
+  if (rateLimitBuckets.size > 10000) rateLimitBuckets.clear();
+  return true;
+}
+
+const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
 function parseJsonBody(req) {
   if (req.body !== undefined) {
     if (typeof req.body === 'string') {
+      if (req.body.length > MAX_JSON_BODY_BYTES) {
+        const err = new Error('Request body too large.');
+        err.statusCode = 413;
+        return Promise.reject(err);
+      }
       try {
         return Promise.resolve(req.body ? JSON.parse(req.body) : {});
       } catch {
-        return Promise.reject(new Error('Invalid JSON'));
+        const err = new Error('Invalid JSON body.');
+        err.statusCode = 400;
+        return Promise.reject(err);
       }
     }
     return Promise.resolve(req.body || {});
   }
   return new Promise((resolve, reject) => {
     let body = '';
+    let bytes = 0;
     req.on('data', (chunk) => {
+      bytes += chunk.length;
+      if (bytes > MAX_JSON_BODY_BYTES) {
+        const err = new Error('Request body too large.');
+        err.statusCode = 413;
+        reject(err);
+        req.destroy();
+        return;
+      }
       body += chunk;
     });
     req.on('end', () => {
       if (!body) return resolve({});
       try {
         resolve(JSON.parse(body));
-      } catch (err) {
-        reject(new Error('Invalid JSON'));
+      } catch {
+        const err = new Error('Invalid JSON body.');
+        err.statusCode = 400;
+        reject(err);
       }
     });
     req.on('error', reject);
   });
+}
+
+async function sendTransactionalEmailSafe(args) {
+  try {
+    return await sendTransactionalEmail(args);
+  } catch (err) {
+    // Never surface provider failures to auth callers: they would strand
+    // signups and leak whether an account exists on forgot/resend.
+    console.error('Transactional email failed:', err.message);
+    return false;
+  }
 }
 
 async function sendTransactionalEmail({ to, subject, html, text }) {
@@ -94,10 +175,7 @@ export function createApiRequestHandler() {
           return next();
         }
 
-        // Enable CORS
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Auth-Token');
+        applyCors(req, res);
 
         if (req.method === 'OPTIONS') {
           res.statusCode = 204;
@@ -116,11 +194,15 @@ export function createApiRequestHandler() {
               return sendJson(res, 200, posts);
             }
             if (req.method === 'POST') {
+              if (!checkRateLimit(req, res, 'blog-write', 20, 60 * 60 * 1000)) return;
               const data = await parseJsonBody(req);
               const { post, posts } = await addOrUpdatePost(data);
               return sendJson(res, 200, { success: true, post, posts, total: posts.length });
             }
             if (req.method === 'DELETE') {
+              if (user.role !== 'admin') {
+                return sendJson(res, 403, { error: 'Admin privileges required to delete posts.' });
+              }
               let id = urlObj.searchParams.get('id');
               if (!id) {
                 const body = await parseJsonBody(req);
@@ -146,6 +228,7 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/google
           if (pathname === '/api/auth/google' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'google', 20, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const { email, name, avatarUrl, credential, accessToken } = body;
 
@@ -153,9 +236,25 @@ export function createApiRequestHandler() {
             let userName = '';
             let userAvatar = avatarUrl || '';
             const configuredClientId = getConfiguredGoogleClientId();
+            if (!configuredClientId) {
+              return sendJson(res, 503, {
+                error: 'Google Sign-In is not configured on this server. Please sign in with your email and password.',
+              });
+            }
 
-            // 1. Verify Google OAuth2 access token via Google userinfo endpoint
+            // 1. Verify Google OAuth2 access token: audience first (a token
+            // minted for another app must not sign anyone in here), then profile.
             if (accessToken && typeof accessToken === 'string') {
+              const tokenInfoRes = await fetch(
+                `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+              );
+              if (!tokenInfoRes.ok) {
+                return sendJson(res, 401, { error: 'Invalid or expired Google access token.' });
+              }
+              const tokenInfo = await tokenInfoRes.json();
+              if (tokenInfo.aud !== configuredClientId && tokenInfo.azp !== configuredClientId) {
+                return sendJson(res, 401, { error: 'Google token audience mismatch.' });
+              }
               const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                 headers: { Authorization: `Bearer ${accessToken}` },
               });
@@ -163,7 +262,7 @@ export function createApiRequestHandler() {
                 return sendJson(res, 401, { error: 'Invalid or expired Google access token.' });
               }
               const profile = await userInfoRes.json();
-              if (!profile.email || profile.email_verified === false) {
+              if (!profile.email || profile.email_verified !== true) {
                 return sendJson(res, 401, { error: 'Google account email is not verified.' });
               }
               userEmail = profile.email;
@@ -179,8 +278,11 @@ export function createApiRequestHandler() {
                 return sendJson(res, 401, { error: 'Invalid or expired Google ID token.' });
               }
               const payload = await tokenInfoRes.json();
-              if (configuredClientId && payload.aud !== configuredClientId) {
+              if (payload.aud !== configuredClientId) {
                 return sendJson(res, 401, { error: 'Google token audience mismatch.' });
+              }
+              if (!['accounts.google.com', 'https://accounts.google.com'].includes(payload.iss)) {
+                return sendJson(res, 401, { error: 'Invalid Google token issuer.' });
               }
               if (!payload.email || payload.email_verified !== 'true') {
                 return sendJson(res, 401, { error: 'Google account email is not verified.' });
@@ -191,11 +293,7 @@ export function createApiRequestHandler() {
             }
             // 3. No unverified fallback allowed
             else {
-              return sendJson(res, configuredClientId ? 401 : 503, {
-                error: configuredClientId
-                  ? 'A verified Google token is required.'
-                  : 'Google Sign-In is not configured on this server. Please sign in with your email and password.',
-              });
+              return sendJson(res, 401, { error: 'A verified Google token is required.' });
             }
 
             if (!userEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
@@ -218,12 +316,16 @@ export function createApiRequestHandler() {
               `).run(userId, displayName, cleanEmail, hash, salt, now, now);
 
               userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-            } else {
-              // Ensure verified flag is true for Google authenticated users
-              if (!userRow.is_verified) {
-                db.prepare('UPDATE users SET is_verified = 1 WHERE id = ?').run(userRow.id);
-                userRow.is_verified = 1;
-              }
+            } else if (!userRow.is_verified) {
+              // Pre-hijack defence: an unverified password account for this
+              // email may have been registered by someone else. Google has
+              // now proven ownership, so invalidate that password and any
+              // sessions before marking the account verified.
+              const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
+              db.prepare('UPDATE users SET is_verified = 1, password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
+                .run(hash, salt, new Date().toISOString(), userRow.id);
+              deleteAllUserSessions(userRow.id);
+              userRow.is_verified = 1;
             }
 
             // Create persistent 30-day session
@@ -246,6 +348,7 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/signup
           if (pathname === '/api/auth/signup' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'signup', 10, 60 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const { name, email, password } = body;
 
@@ -255,8 +358,8 @@ export function createApiRequestHandler() {
             if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
               return sendJson(res, 400, { error: 'A valid email address is required.' });
             }
-            if (!password || typeof password !== 'string' || password.length < 6) {
-              return sendJson(res, 400, { error: 'Password must be at least 6 characters.' });
+            if (!password || typeof password !== 'string' || password.length < 8) {
+              return sendJson(res, 400, { error: 'Password must be at least 8 characters.' });
             }
             if (password.length > 128) {
               return sendJson(res, 400, { error: 'Password must be 128 characters or fewer.' });
@@ -287,7 +390,7 @@ export function createApiRequestHandler() {
                 VALUES (?, ?, ?, ?, ?, 0, ?)
               `).run('ev_' + crypto.randomUUID(), userId, cleanEmail, hashToken(code), expiresAt, now);
 
-              await sendTransactionalEmail({
+              await sendTransactionalEmailSafe({
                 to: cleanEmail,
                 subject: 'Verify your TechnoEdu email address',
                 text: `Your TechnoEdu verification code is: ${code}. It expires in 15 minutes.`,
@@ -320,16 +423,20 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/login
           if (pathname === '/api/auth/login' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'login', 15, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const { email, password, rememberMe = true } = body;
 
-            if (!email || !password) {
+            if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
               return sendJson(res, 400, { error: 'Email and password are required.' });
             }
 
-            const cleanEmail = String(email).trim().toLowerCase();
+            const cleanEmail = email.trim().toLowerCase();
             const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
             if (!userRow) {
+              // Spend the same KDF time as a real check so response timing
+              // does not reveal whether the account exists.
+              verifyPassword(password, 'pbkdf2_100k$' + '0'.repeat(128), '0'.repeat(32));
               return sendJson(res, 401, { error: 'Invalid email or password.' });
             }
 
@@ -367,7 +474,7 @@ export function createApiRequestHandler() {
             if (!currentToken) {
               return sendJson(res, 401, { error: 'Authentication required.' });
             }
-            const refreshed = refreshSession(currentToken, 30);
+            const refreshed = refreshSession(currentToken);
             if (!refreshed) {
               clearSessionCookie(res, req);
               return sendJson(res, 401, { error: 'Session expired or invalid.', code: 'SESSION_EXPIRED' });
@@ -401,6 +508,7 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/verify-email (and /api/auth/verify-otp alias)
           if ((pathname === '/api/auth/verify-email' || pathname === '/api/auth/verify-otp') && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'verify', 15, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const { email, otp, code } = body;
             const submittedCode = String(code || otp || '').trim();
@@ -419,16 +527,12 @@ export function createApiRequestHandler() {
             }
 
             if (userRow.is_verified) {
-              const { token, expiresAt, maxAgeSeconds } = createSession(userRow.id, 30);
-              setSessionCookie(res, token, maxAgeSeconds, req);
-              const user = getUserFromToken(token);
+              // Never mint a session here: knowing a verified email address
+              // is not proof of ownership. The user signs in normally.
               return sendJson(res, 200, {
                 success: true,
-                token,
-                expiresAt,
-                user,
-                needsOnboarding: !user?.learningProfile?.onboardingCompleted,
-                message: 'Email is already verified.',
+                alreadyVerified: true,
+                message: 'Email is already verified. Please sign in.',
               });
             }
 
@@ -446,7 +550,9 @@ export function createApiRequestHandler() {
               return sendJson(res, 429, { error: 'Too many invalid attempts. Please request a new verification code.' });
             }
 
-            if (hashToken(submittedCode) !== evRow.code_hash) {
+            const submittedHash = Buffer.from(hashToken(submittedCode));
+            const storedHash = Buffer.from(String(evRow.code_hash || ''));
+            if (submittedHash.length !== storedHash.length || !crypto.timingSafeEqual(submittedHash, storedHash)) {
               db.prepare('UPDATE email_verifications SET attempts = attempts + 1 WHERE id = ?').run(evRow.id);
               return sendJson(res, 400, { error: 'Invalid verification code. Please try again.' });
             }
@@ -470,6 +576,7 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/resend-verification
           if (pathname === '/api/auth/resend-verification' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'resend', 5, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const cleanEmail = String(body.email || '').trim().toLowerCase();
             if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -477,7 +584,11 @@ export function createApiRequestHandler() {
             }
 
             const userRow = db.prepare('SELECT id, is_verified FROM users WHERE email = ?').get(cleanEmail);
-            if (userRow && !userRow.is_verified) {
+            const lastCode = db.prepare(
+              'SELECT created_at FROM email_verifications WHERE email = ? ORDER BY created_at DESC LIMIT 1'
+            ).get(cleanEmail);
+            const inCooldown = lastCode && Date.now() - new Date(lastCode.created_at).getTime() < 60 * 1000;
+            if (userRow && !userRow.is_verified && !inCooldown) {
               const code = String(crypto.randomInt(100000, 999999));
               const now = new Date().toISOString();
               const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
@@ -487,7 +598,7 @@ export function createApiRequestHandler() {
                 VALUES (?, ?, ?, ?, ?, 0, ?)
               `).run('ev_' + crypto.randomUUID(), userRow.id, cleanEmail, hashToken(code), expiresAt, now);
 
-              await sendTransactionalEmail({
+              await sendTransactionalEmailSafe({
                 to: cleanEmail,
                 subject: 'Your new TechnoEdu verification code',
                 text: `Your TechnoEdu verification code is: ${code}. It expires in 15 minutes.`,
@@ -503,6 +614,7 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/forgot-password
           if (pathname === '/api/auth/forgot-password' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'forgot', 5, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const cleanEmail = String(body.email || '').trim().toLowerCase();
             if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -525,7 +637,7 @@ export function createApiRequestHandler() {
               const resetUrl = `${appUrl}/forgot-password?token=${rawToken}`;
 
               if (isEmailProviderConfigured()) {
-                await sendTransactionalEmail({
+                await sendTransactionalEmailSafe({
                   to: userRow.email,
                   subject: 'Reset your TechnoEdu password',
                   text: `Reset your TechnoEdu password using this link (valid for 1 hour): ${resetUrl}`,
@@ -544,14 +656,19 @@ export function createApiRequestHandler() {
 
           // POST /api/auth/reset-password
           if (pathname === '/api/auth/reset-password' && req.method === 'POST') {
+            if (!checkRateLimit(req, res, 'reset', 10, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
             const { token: resetToken, password: newPassword } = body;
 
             if (!resetToken || typeof resetToken !== 'string') {
               return sendJson(res, 400, { error: 'A valid password reset token is required.' });
             }
-            if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
-              return sendJson(res, 400, { error: 'New password must be at least 6 characters.' });
+            if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 8) {
+              return sendJson(res, 400, { error: 'New password must be at least 8 characters.' });
+            }
+
+            if (newPassword.length > 128) {
+              return sendJson(res, 400, { error: 'New password must be 128 characters or fewer.' });
             }
 
             const now = new Date().toISOString();
@@ -1590,8 +1707,11 @@ export function createApiRequestHandler() {
           // Unmatched /api/* route
           return sendJson(res, 404, { error: `Endpoint not found: ${pathname}` });
         } catch (error) {
+          if (error && error.statusCode && error.statusCode < 500) {
+            return sendJson(res, error.statusCode, { error: error.message });
+          }
           console.error('API Server Error:', error);
-          return sendJson(res, 500, { error: 'Internal server error', details: error.message });
+          return sendJson(res, 500, { error: 'Internal server error. Please try again.' });
         }
   };
 }

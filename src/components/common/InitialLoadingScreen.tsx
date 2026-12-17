@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { RoseThreeAnimation } from './RoseThreeAnimation';
+import { useReducedMotion } from '../../hooks/useMotion';
 
 interface InitialLoadingScreenProps {
   onComplete?: () => void;
@@ -16,6 +17,8 @@ export const InitialLoadingScreen: React.FC<InitialLoadingScreenProps> = ({
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const isFinishedRef = useRef(false);
+  const prefersReducedMotion = useReducedMotion();
+  const effectiveDurationMs = prefersReducedMotion ? 60 : durationMs;
 
   useEffect(() => {
     (window as any).__technoEduLoadingActive = true;
@@ -44,7 +47,7 @@ export const InitialLoadingScreen: React.FC<InitialLoadingScreenProps> = ({
     const updateProgress = (now: number) => {
       if (isFinishedRef.current) return;
       const elapsed = now - startTime;
-      const rawProgress = Math.min(elapsed / durationMs, 1);
+      const rawProgress = Math.min(elapsed / effectiveDurationMs, 1);
       
       const easedProgress = Math.floor(rawProgress * 100);
       setProgress(easedProgress);
@@ -61,7 +64,7 @@ export const InitialLoadingScreen: React.FC<InitialLoadingScreenProps> = ({
     // Fallback timer in case requestAnimationFrame is throttled in inactive/background tab
     safetyTimeout = setTimeout(() => {
       finishLoading();
-    }, durationMs + 200);
+    }, effectiveDurationMs + 200);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -77,7 +80,7 @@ export const InitialLoadingScreen: React.FC<InitialLoadingScreenProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       (window as any).__technoEduLoadingActive = false;
     };
-  }, [durationMs]);
+  }, [effectiveDurationMs]);
 
   if (!isMounted) return null;
 
@@ -127,7 +130,7 @@ export const InitialLoadingScreen: React.FC<InitialLoadingScreenProps> = ({
 
           <div className="w-full h-1.5 bg-slate-100 dark:bg-[#252932] rounded-full overflow-hidden p-[1px]">
             <div
-              className="h-full w-full bg-brand-red rounded-full origin-left transition-transform duration-75 ease-out will-change-transform"
+              className="h-full w-full bg-brand-red rounded-full origin-left will-change-transform"
               style={{ transform: `scaleX(${progress / 100})` }}
             />
           </div>
