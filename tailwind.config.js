@@ -62,8 +62,12 @@ export default {
         'button': '999px',
       },
       transitionTimingFunction: {
+        DEFAULT: 'cubic-bezier(0.16, 1, 0.3, 1)',
         'out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)',
         'exit': 'cubic-bezier(0.4, 0, 1, 1)',
+      },
+      transitionDuration: {
+        DEFAULT: '200ms',
       },
       animation: {
         'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

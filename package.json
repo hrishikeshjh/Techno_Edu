@@ -23,7 +23,8 @@
     "harvest:verify": "node scripts/harvester.mjs --verify",
     "harvest:download": "node scripts/harvester.mjs --download",
     "harvest:upload-r2": "node scripts/r2-uploader.mjs",
-    "blogs:upload-r2": "node scripts/upload-blogs-r2.mjs"
+    "blogs:upload-r2": "node scripts/upload-blogs-r2.mjs",
+    "test:auth": "node --test tests/auth/*.test.mjs"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

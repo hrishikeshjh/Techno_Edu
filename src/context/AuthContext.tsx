@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   User,
   UserLearningProfile,
@@ -24,6 +24,7 @@ export interface SignUpResult {
 
 export interface SignInResult {
   needsOnboarding: boolean;
+  alreadyVerified?: boolean;
 }
 
 export class EmailNotVerifiedError extends Error {
@@ -103,7 +104,8 @@ function clearStoredAuthData() {
 function buildHeaders(authToken?: string | null): Record<string, string> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const t = authToken || getStoredToken();
-  if (t) {
+  // 'cookie-session' is a local sentinel for HttpOnly-cookie auth, not a token.
+  if (t && t !== 'cookie-session') {
     headers['Authorization'] = `Bearer ${t}`;
   }
   return headers;
@@ -183,10 +185,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [token]);
 
-  // Periodically refresh active session when window regains focus
+  // Refresh the session when the window regains focus, at most every 5 minutes
+  const lastRefreshRef = useRef(0);
   useEffect(() => {
     if (!user) return;
     const onFocus = () => {
+      if (Date.now() - lastRefreshRef.current < 5 * 60 * 1000) return;
+      lastRefreshRef.current = Date.now();
       refreshSession();
     };
     window.addEventListener('focus', onFocus);
@@ -260,7 +265,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.user);
     }
     setSessionExpired(false);
-    return { needsOnboarding: Boolean(data.needsOnboarding) };
+    return {
+      needsOnboarding: Boolean(data.needsOnboarding),
+      alreadyVerified: Boolean(data.alreadyVerified),
+    };
   };
 
   const resendVerification = async (email: string): Promise<string> => {

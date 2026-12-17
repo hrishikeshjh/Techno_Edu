@@ -42,24 +42,51 @@ export function createSession(userId, ttlDays = 30) {
   db.prepare(`
     INSERT INTO sessions (id, token, user_id, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?)
-  `).run(id, token, userId, expiresAt, now.toISOString());
+  `).run(id, hashToken(token), userId, expiresAt, now.toISOString());
 
   return { token, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
 }
 
-export function refreshSession(token, ttlDays = 30) {
+function findSessionByToken(db, token) {
+  const now = new Date().toISOString();
+  const hashed = hashToken(token);
+  let session = db.prepare(`
+    SELECT id, user_id, expires_at, created_at, token FROM sessions
+    WHERE token = ? AND expires_at > ?
+  `).get(hashed, now);
+  if (!session) {
+    // Legacy rows stored the raw token; accept once and migrate to the hash.
+    session = db.prepare(`
+      SELECT id, user_id, expires_at, created_at, token FROM sessions
+      WHERE token = ? AND expires_at > ?
+    `).get(token, now);
+    if (session) {
+      db.prepare('UPDATE sessions SET token = ? WHERE id = ?').run(hashed, session.id);
+    }
+  }
+  return session || null;
+}
+
+export function refreshSession(token, ttlDays = null) {
   if (!token) return null;
   const db = getDb();
   const now = new Date();
-  const session = db.prepare(`
-    SELECT id, user_id, expires_at FROM sessions
-    WHERE token = ? AND expires_at > ?
-  `).get(token, now.toISOString());
+  const session = findSessionByToken(db, token);
 
   if (!session) return null;
 
-  const safeDays = Math.max(1, Math.min(365, Number(ttlDays) || 30));
-  const expiresAt = new Date(now.getTime() + safeDays * 24 * 60 * 60 * 1000).toISOString();
+  // Without an explicit TTL, preserve the session's original lifetime
+  // class (a 1-day "remember me off" session must not become 30 days),
+  // capped at 30 days from refresh.
+  const originalDays = session.created_at
+    ? (new Date(session.expires_at).getTime() - new Date(session.created_at).getTime()) / (24 * 60 * 60 * 1000)
+    : 30;
+  const safeDays = Math.max(1, Math.min(30, Number(ttlDays) || originalDays || 30));
+  // Absolute lifetime cap: no session lives beyond 90 days from creation.
+  const absoluteCap = session.created_at
+    ? new Date(session.created_at).getTime() + 90 * 24 * 60 * 60 * 1000
+    : Infinity;
+  const expiresAt = new Date(Math.min(now.getTime() + safeDays * 24 * 60 * 60 * 1000, absoluteCap)).toISOString();
   db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').run(expiresAt, session.id);
 
   return { token, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
@@ -68,7 +95,7 @@ export function refreshSession(token, ttlDays = 30) {
 export function deleteSession(token) {
   if (!token) return;
   const db = getDb();
-  db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashToken(token), token);
 }
 
 export function deleteAllUserSessions(userId) {
@@ -78,6 +105,7 @@ export function deleteAllUserSessions(userId) {
 }
 
 function isSecureRequest(req) {
+  if (process.env.NODE_ENV === 'production') return true;
   const proto = req?.headers?.['x-forwarded-proto'];
   if (typeof proto === 'string' && proto.split(',')[0].trim() === 'https') {
     return true;
@@ -117,8 +145,8 @@ export function extractToken(req) {
   const authHeader = req.headers['authorization'] || req.headers['x-auth-token'] || '';
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
     const t = authHeader.slice(7).trim();
-    if (t) return t;
-  } else if (typeof authHeader === 'string' && authHeader.trim()) {
+    if (t && t !== 'cookie-session') return t;
+  } else if (typeof authHeader === 'string' && authHeader.trim() && authHeader.trim() !== 'cookie-session') {
     return authHeader.trim();
   }
 
@@ -133,12 +161,8 @@ export function extractToken(req) {
 export function getUserFromToken(token) {
   if (!token) return null;
   const db = getDb();
-  const now = new Date().toISOString();
 
-  const session = db.prepare(`
-    SELECT user_id, expires_at FROM sessions
-    WHERE token = ? AND expires_at > ?
-  `).get(token, now);
+  const session = findSessionByToken(db, token);
 
   if (!session) return null;
 
@@ -234,6 +258,14 @@ export function requireAuth(req, res) {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
     res.end(JSON.stringify({ error: 'Session expired or invalid. Please sign in again.', code: 'SESSION_EXPIRED' }));
+    return null;
+  }
+
+  if (!user.isVerified) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify({ error: 'Please verify your email address before continuing.', code: 'EMAIL_NOT_VERIFIED', email: user.email }));
     return null;
   }
 

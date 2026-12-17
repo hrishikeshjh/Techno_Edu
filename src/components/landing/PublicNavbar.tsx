@@ -45,10 +45,10 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ className = '' }) =>
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`sticky top-0 z-40 w-full transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         isScrolled
-          ? 'bg-white/90 dark:bg-[#090A0C]/90 backdrop-blur-xl shadow-soft dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] border-b border-slate-200/70 dark:border-[#252932] py-1.5'
-          : 'bg-white dark:bg-[#090A0C] border-b border-slate-100 dark:border-[#252932] py-3'
+          ? 'bg-white/90 dark:bg-[#090A0C]/90 backdrop-blur-xl shadow-soft dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] border-b border-slate-200/70 dark:border-[#252932] py-2'
+          : 'bg-white dark:bg-[#090A0C] border-b border-slate-100 dark:border-[#252932] py-2'
       } ${className}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -62,11 +62,15 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ className = '' }) =>
             <img
               src="/logo.png"
               alt="Techno Wallah"
+              width={1679}
+              height={449}
               className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105 block dark:hidden"
             />
             <img
               src="/logowhite.png"
               alt="Techno Wallah"
+              width={2100}
+              height={749}
               className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105 hidden dark:block"
             />
           </Link>
@@ -105,7 +109,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ className = '' }) =>
           <div className="flex lg:hidden items-center gap-2">
             <button
               type="button"
-              className="tap-feedback h-10 w-10 p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#15171C] rounded-xl transition-colors flex flex-col items-center justify-center gap-1.5"
+              className="tap-feedback h-11 w-11 p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#15171C] rounded-xl transition-colors flex flex-col items-center justify-center gap-1.5"
               aria-label="Toggle navigation"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -122,7 +126,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ className = '' }) =>
       {mobileMenuOpen && (
         <div
           {...drawerSwipe}
-          className="lg:hidden bg-white dark:bg-[#090A0C] border-t border-slate-100 dark:border-[#252932] px-4 pt-3 pb-5 space-y-2 shadow-soft dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] overscroll-contain max-h-[calc(100vh-65px)] overflow-y-auto mobile-drawer-enter"
+          className="lg:hidden bg-white dark:bg-[#090A0C] border-t border-slate-100 dark:border-[#252932] px-4 pt-3 pb-5 space-y-2 shadow-soft dark:shadow-[0_8px_30px_rgba(0,0,0,0.6)] overscroll-contain max-h-[calc(100dvh-65px)] overflow-y-auto mobile-drawer-enter"
         >
           {PUBLIC_NAV_LINKS.map((item) => (
             <Link

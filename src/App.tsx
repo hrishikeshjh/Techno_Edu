@@ -15,6 +15,7 @@ import { useFpsMonitor } from './hooks/useMotion';
 import { LandingPage } from './pages/LandingPage';
 import { SignInPage } from './pages/SignInPage';
 import { ThemeProvider } from './context/ThemeContext';
+import { MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Lazy-loaded pages for minimal initial bundle & smooth route-level code splitting
@@ -86,7 +87,7 @@ const AppShell: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] flex flex-col selection:bg-brand-red selection:text-white transition-colors duration-200">
+    <div className="min-h-dvh bg-white dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] flex flex-col selection:bg-brand-red selection:text-white transition-colors duration-200">
       {showInitialLoader && (
         <InitialLoadingScreen durationMs={900} onComplete={handleLoaderComplete} />
       )}
@@ -187,7 +188,9 @@ export const App: React.FC = () => {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AppShell />
+        <MotionConfig reducedMotion="user">
+          <AppShell />
+        </MotionConfig>
       </AuthProvider>
     </ThemeProvider>
   );
