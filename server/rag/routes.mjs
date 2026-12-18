@@ -235,7 +235,7 @@ export async function handleRagRoutes({
 
   // GET /api/rag/status
   if (pathname === '/api/rag/status' && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const [ollama, stats] = await Promise.all([checkOllamaHealth(), vectorStore.getStats()]);
@@ -256,7 +256,7 @@ export async function handleRagRoutes({
 
   // GET /api/rag/metrics
   if (pathname === '/api/rag/metrics' && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const sinceParam = Number.parseInt(urlObj.searchParams.get('sinceHours') || '24', 10);
@@ -272,7 +272,7 @@ export async function handleRagRoutes({
 
   // GET /api/rag/search
   if (pathname === '/api/rag/search' && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const q = (urlObj.searchParams.get('q') || '').trim();
@@ -371,7 +371,7 @@ export async function handleRagRoutes({
 
   // GET /api/rag/chunks?ids=id1,id2,...
   if (pathname === '/api/rag/chunks' && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const rawIds = (urlObj.searchParams.get('ids') || '').trim();
@@ -414,7 +414,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/ingest (Admin only)
   if (pathname === '/api/rag/ingest' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     if (user.role !== 'admin') {
@@ -480,7 +480,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/generate-questions/batch
   if (pathname === '/api/rag/generate-questions/batch' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -552,7 +552,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/generate-questions
   if (pathname === '/api/rag/generate-questions' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -628,7 +628,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/refine-question
   if (pathname === '/api/rag/refine-question' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -666,7 +666,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/variations
   if (pathname === '/api/rag/variations' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -704,7 +704,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/validate-question
   if (pathname === '/api/rag/validate-question' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -746,7 +746,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/feedback
   if (pathname === '/api/rag/feedback' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -779,7 +779,7 @@ export async function handleRagRoutes({
 
   // GET /api/rag/tests (List user's generated mock tests)
   if (pathname === '/api/rag/tests' && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const courseIdFilter = urlObj.searchParams.get('courseId');
@@ -840,7 +840,7 @@ export async function handleRagRoutes({
 
   // POST /api/rag/tests (Save/create generated mock test)
   if (pathname === '/api/rag/tests' && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const body = await parseJsonBody(req);
@@ -905,7 +905,7 @@ export async function handleRagRoutes({
   // GET /api/rag/tests/:testId
   const testDetailMatch = pathname.match(/^\/api\/rag\/tests\/([a-zA-Z0-9_-]+)$/);
   if (testDetailMatch && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const testId = testDetailMatch[1];
@@ -944,7 +944,7 @@ export async function handleRagRoutes({
 
   // DELETE /api/rag/tests/:testId
   if (testDetailMatch && req.method === 'DELETE') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const testId = testDetailMatch[1];
@@ -964,7 +964,7 @@ export async function handleRagRoutes({
   // POST /api/rag/tests/:testId/submit
   const testSubmitMatch = pathname.match(/^\/api\/rag\/tests\/([a-zA-Z0-9_-]+)\/submit$/);
   if (testSubmitMatch && req.method === 'POST') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const testId = testSubmitMatch[1];
@@ -1092,7 +1092,7 @@ export async function handleRagRoutes({
   // GET /api/rag/tests/:testId/results
   const testResultsMatch = pathname.match(/^\/api\/rag\/tests\/([a-zA-Z0-9_-]+)\/results$/);
   if (testResultsMatch && req.method === 'GET') {
-    const user = requireAuth(req, res);
+    const user = await requireAuth(req, res);
     if (!user) return true;
 
     const testId = testResultsMatch[1];
