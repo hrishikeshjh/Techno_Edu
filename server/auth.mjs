@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from './db.mjs';
+import { getDbAsync } from './db.mjs';
 
 const SESSION_COOKIE_NAME = 'technoedu_token';
 
@@ -31,15 +31,15 @@ export function hashToken(rawToken) {
   return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
 }
 
-export function createSession(userId, ttlDays = 30) {
-  const db = getDb();
+export async function createSession(userId, ttlDays = 30) {
+  const db = await getDbAsync();
   const token = crypto.randomBytes(32).toString('hex');
   const id = 'sess_' + crypto.randomUUID();
   const now = new Date();
   const safeDays = Math.max(1, Math.min(365, Number(ttlDays) || 30));
   const expiresAt = new Date(now.getTime() + safeDays * 24 * 60 * 60 * 1000).toISOString();
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO sessions (id, token, user_id, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?)
   `).run(id, hashToken(token), userId, expiresAt, now.toISOString());
@@ -47,31 +47,31 @@ export function createSession(userId, ttlDays = 30) {
   return { token, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
 }
 
-function findSessionByToken(db, token) {
+async function findSessionByToken(db, token) {
   const now = new Date().toISOString();
   const hashed = hashToken(token);
-  let session = db.prepare(`
+  let session = await db.prepare(`
     SELECT id, user_id, expires_at, created_at, token FROM sessions
     WHERE token = ? AND expires_at > ?
   `).get(hashed, now);
   if (!session) {
     // Legacy rows stored the raw token; accept once and migrate to the hash.
-    session = db.prepare(`
+    session = await db.prepare(`
       SELECT id, user_id, expires_at, created_at, token FROM sessions
       WHERE token = ? AND expires_at > ?
     `).get(token, now);
     if (session) {
-      db.prepare('UPDATE sessions SET token = ? WHERE id = ?').run(hashed, session.id);
+      await db.prepare('UPDATE sessions SET token = ? WHERE id = ?').run(hashed, session.id);
     }
   }
   return session || null;
 }
 
-export function refreshSession(token, ttlDays = null) {
+export async function refreshSession(token, ttlDays = null) {
   if (!token) return null;
-  const db = getDb();
+  const db = await getDbAsync();
   const now = new Date();
-  const session = findSessionByToken(db, token);
+  const session = await findSessionByToken(db, token);
 
   if (!session) return null;
 
@@ -87,21 +87,21 @@ export function refreshSession(token, ttlDays = null) {
     ? new Date(session.created_at).getTime() + 90 * 24 * 60 * 60 * 1000
     : Infinity;
   const expiresAt = new Date(Math.min(now.getTime() + safeDays * 24 * 60 * 60 * 1000, absoluteCap)).toISOString();
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').run(expiresAt, session.id);
+  await db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').run(expiresAt, session.id);
 
   return { token, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
 }
 
-export function deleteSession(token) {
+export async function deleteSession(token) {
   if (!token) return;
-  const db = getDb();
-  db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashToken(token), token);
+  const db = await getDbAsync();
+  await db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashToken(token), token);
 }
 
-export function deleteAllUserSessions(userId) {
+export async function deleteAllUserSessions(userId) {
   if (!userId) return;
-  const db = getDb();
-  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  const db = await getDbAsync();
+  await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
 }
 
 function isSecureRequest(req) {
@@ -158,15 +158,15 @@ export function extractToken(req) {
   return null;
 }
 
-export function getUserFromToken(token) {
+export async function getUserFromToken(token) {
   if (!token) return null;
-  const db = getDb();
+  const db = await getDbAsync();
 
-  const session = findSessionByToken(db, token);
+  const session = await findSessionByToken(db, token);
 
   if (!session) return null;
 
-  const user = db.prepare(`
+  const user = await db.prepare(`
     SELECT id, full_name, email, date_of_birth, age, education_level,
            current_class_or_semester, institution, country, preferred_language,
            role, is_verified, created_at, updated_at
@@ -176,11 +176,11 @@ export function getUserFromToken(token) {
 
   if (!user) return null;
 
-  const learningProfile = db.prepare(`
+  const learningProfile = await db.prepare(`
     SELECT * FROM user_learning_profiles WHERE user_id = ?
   `).get(user.id);
 
-  const enrollments = db.prepare(`
+  const enrollments = await db.prepare(`
     SELECT uce.*, c.name as course_name, c.slug as course_slug, c.category as course_category, c.icon as course_icon
     FROM user_course_enrollments uce
     JOIN courses c ON uce.course_id = c.id
@@ -242,7 +242,7 @@ export function getUserFromToken(token) {
   };
 }
 
-export function requireAuth(req, res) {
+export async function requireAuth(req, res) {
   const token = extractToken(req);
   if (!token) {
     res.statusCode = 401;
@@ -252,7 +252,7 @@ export function requireAuth(req, res) {
     return null;
   }
 
-  const user = getUserFromToken(token);
+  const user = await getUserFromToken(token);
   if (!user) {
     res.statusCode = 401;
     res.setHeader('Content-Type', 'application/json');

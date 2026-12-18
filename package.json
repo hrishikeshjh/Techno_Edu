@@ -27,6 +27,7 @@
     "test:auth": "node --test tests/auth/*.test.mjs"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "canvas-confetti": "^1.9.4",
     "faiss-node": "^0.5.1",
     "framer-motion": "^14.14.0",

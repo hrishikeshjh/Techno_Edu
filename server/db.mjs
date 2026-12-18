@@ -993,3 +993,141 @@ function seedInitialData(db) {
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Async database facade (production persistence)
+//
+// getDb() above stays synchronous (node:sqlite) for local dev, tests, scripts
+// and the local-only RAG stack. The HTTP API (auth/users/sessions/courses/…)
+// uses getDbAsync() instead:
+//
+//   - When TURSO_DATABASE_URL + TURSO_AUTH_TOKEN are set, queries run against
+//     hosted libSQL/Turso, so accounts and sessions survive serverless
+//     instances (the old /tmp SQLite file on Vercel was ephemeral).
+//   - Otherwise it wraps the local synchronous database, preserving the exact
+//     dev/test behaviour.
+//
+// The facade deliberately mirrors the node:sqlite shape the callers already
+// use — db.prepare(sql).get/all/run(...args) — except every method returns a
+// Promise, so callers must await.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function isRemoteDbConfigured() {
+  return Boolean(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN);
+}
+
+function normalizeArgs(args) {
+  return args.map((a) => {
+    if (a === undefined) return null;
+    if (typeof a === 'boolean') return a ? 1 : 0;
+    return a;
+  });
+}
+
+function plainRow(row) {
+  if (row == null) return row;
+  // libSQL rows carry both column names and numeric indices; keep only names
+  // so JSON responses match the node:sqlite shape.
+  const out = {};
+  for (const key of Object.keys(row)) {
+    if (!/^\d+$/.test(key)) out[key] = row[key];
+  }
+  return out;
+}
+
+// Replay the synchronous schema+seed initialiser against a recording fake to
+// collect every DDL statement and seed insert, then apply them to libSQL.
+// This keeps one source of truth for the schema: initDatabase().
+function collectInitStatements() {
+  const ddl = [];
+  const inserts = [];
+  const fake = {
+    exec(sql) {
+      ddl.push(sql);
+    },
+    prepare(sql) {
+      return {
+        // Empty-database answers: no courses yet (seed everything), no RAG
+        // chunks to backfill into FTS on the hosted database.
+        get: () => ({ cnt: 0 }),
+        all: () => [],
+        run: (...args) => inserts.push({ sql, args: normalizeArgs(args) }),
+      };
+    },
+  };
+  initDatabase(fake);
+  return { ddl, inserts };
+}
+
+async function createRemoteDb() {
+  const { createClient } = await import('@libsql/client');
+  const client = createClient({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN,
+  });
+
+  const { ddl, inserts } = collectInitStatements();
+  // DDL is all CREATE … IF NOT EXISTS, so this is idempotent per cold start.
+  await client.executeMultiple(ddl.join('\n'));
+  const courseCount = await client.execute('SELECT COUNT(*) as cnt FROM courses');
+  if (Number(courseCount.rows[0]?.cnt ?? 0) === 0 && inserts.length > 0) {
+    await client.batch(inserts, 'write');
+  }
+
+  return {
+    remote: true,
+    prepare(sql) {
+      return {
+        async get(...args) {
+          const rs = await client.execute({ sql, args: normalizeArgs(args) });
+          return rs.rows.length ? plainRow(rs.rows[0]) : undefined;
+        },
+        async all(...args) {
+          const rs = await client.execute({ sql, args: normalizeArgs(args) });
+          return rs.rows.map(plainRow);
+        },
+        async run(...args) {
+          return client.execute({ sql, args: normalizeArgs(args) });
+        },
+      };
+    },
+  };
+}
+
+function createLocalAsyncDb() {
+  const db = getDb();
+  return {
+    remote: false,
+    prepare(sql) {
+      const stmt = db.prepare(sql);
+      return {
+        async get(...args) {
+          return stmt.get(...args);
+        },
+        async all(...args) {
+          return stmt.all(...args);
+        },
+        async run(...args) {
+          return stmt.run(...args);
+        },
+      };
+    },
+  };
+}
+
+let asyncDbPromise = null;
+
+export function getDbAsync() {
+  if (!asyncDbPromise) {
+    asyncDbPromise = (async () =>
+      isRemoteDbConfigured() ? createRemoteDb() : createLocalAsyncDb())().catch(
+      (err) => {
+        // Do not cache failures: the next request may succeed once the
+        // database is reachable / env vars are fixed.
+        asyncDbPromise = null;
+        throw err;
+      }
+    );
+  }
+  return asyncDbPromise;
+}

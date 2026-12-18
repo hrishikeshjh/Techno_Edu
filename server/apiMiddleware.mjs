@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from './db.mjs';
+import { getDb, getDbAsync } from './db.mjs';
 import {
   hashPassword,
   verifyPassword,
@@ -164,7 +164,6 @@ async function sendTransactionalEmail({ to, subject, html, text }) {
 
 export function createApiRequestHandler() {
   validateStartupEnv();
-  const db = getDb();
 
   return async (req, res, next) => {
         const urlObj = new URL(req.url, 'http://localhost');
@@ -183,11 +182,14 @@ export function createApiRequestHandler() {
         }
 
         try {
+          // Hosted libSQL/Turso in production, local SQLite in dev/tests.
+          const db = await getDbAsync();
+
           // ───────────────────────────────────────────────────────────────────
           // 1. /api/blogs (Protected behind authentication)
           // ───────────────────────────────────────────────────────────────────
           if (pathname === '/api/blogs') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             if (req.method === 'GET') {
               const posts = getLocalPosts();
@@ -301,7 +303,7 @@ export function createApiRequestHandler() {
             }
 
             const cleanEmail = userEmail.trim().toLowerCase();
-            let userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+            let userRow = await db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
 
             if (!userRow) {
               // Create new user authenticated via Google
@@ -310,28 +312,28 @@ export function createApiRequestHandler() {
               const now = new Date().toISOString();
               const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
 
-              db.prepare(`
+              await db.prepare(`
                 INSERT INTO users (id, full_name, email, password_hash, salt, role, is_verified, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, 'student', 1, ?, ?)
               `).run(userId, displayName, cleanEmail, hash, salt, now, now);
 
-              userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+              userRow = await db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
             } else if (!userRow.is_verified) {
               // Pre-hijack defence: an unverified password account for this
               // email may have been registered by someone else. Google has
               // now proven ownership, so invalidate that password and any
               // sessions before marking the account verified.
               const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
-              db.prepare('UPDATE users SET is_verified = 1, password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
+              await db.prepare('UPDATE users SET is_verified = 1, password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
                 .run(hash, salt, new Date().toISOString(), userRow.id);
-              deleteAllUserSessions(userRow.id);
+              await deleteAllUserSessions(userRow.id);
               userRow.is_verified = 1;
             }
 
             // Create persistent 30-day session
-            const { token, expiresAt, maxAgeSeconds } = createSession(userRow.id, 30);
+            const { token, expiresAt, maxAgeSeconds } = await createSession(userRow.id, 30);
             setSessionCookie(res, token, maxAgeSeconds, req);
-            const user = getUserFromToken(token);
+            const user = await getUserFromToken(token);
             const needsOnboarding = !user?.learningProfile?.onboardingCompleted;
 
             return sendJson(res, 200, {
@@ -366,7 +368,7 @@ export function createApiRequestHandler() {
             }
 
             const cleanEmail = email.trim().toLowerCase();
-            const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
+            const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
             if (existing) {
               return sendJson(res, 409, { error: 'An account with this email address already exists.' });
             }
@@ -376,7 +378,7 @@ export function createApiRequestHandler() {
             const now = new Date().toISOString();
             const requireEmailVerification = isEmailProviderConfigured();
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO users (id, full_name, email, password_hash, salt, is_verified, created_at, updated_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `).run(userId, name.trim(), cleanEmail, hash, salt, requireEmailVerification ? 0 : 1, now, now);
@@ -384,8 +386,8 @@ export function createApiRequestHandler() {
             if (requireEmailVerification) {
               const code = String(crypto.randomInt(100000, 999999));
               const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-              db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
-              db.prepare(`
+              await db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
+              await db.prepare(`
                 INSERT INTO email_verifications (id, user_id, email, code_hash, expires_at, attempts, created_at)
                 VALUES (?, ?, ?, ?, ?, 0, ?)
               `).run('ev_' + crypto.randomUUID(), userId, cleanEmail, hashToken(code), expiresAt, now);
@@ -407,9 +409,9 @@ export function createApiRequestHandler() {
             }
 
             // Create persistent session when email verification provider is not configured
-            const { token, expiresAt, maxAgeSeconds } = createSession(userId, 30);
+            const { token, expiresAt, maxAgeSeconds } = await createSession(userId, 30);
             setSessionCookie(res, token, maxAgeSeconds, req);
-            const user = getUserFromToken(token);
+            const user = await getUserFromToken(token);
 
             return sendJson(res, 201, {
               success: true,
@@ -432,7 +434,7 @@ export function createApiRequestHandler() {
             }
 
             const cleanEmail = email.trim().toLowerCase();
-            const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+            const userRow = await db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
             if (!userRow) {
               // Spend the same KDF time as a real check so response timing
               // does not reveal whether the account exists.
@@ -453,9 +455,9 @@ export function createApiRequestHandler() {
               });
             }
 
-            const { token, expiresAt, maxAgeSeconds } = createSession(userRow.id, rememberMe ? 30 : 1);
+            const { token, expiresAt, maxAgeSeconds } = await createSession(userRow.id, rememberMe ? 30 : 1);
             setSessionCookie(res, token, maxAgeSeconds, req);
-            const user = getUserFromToken(token);
+            const user = await getUserFromToken(token);
             const needsOnboarding = !user?.learningProfile?.onboardingCompleted;
 
             return sendJson(res, 200, {
@@ -474,13 +476,13 @@ export function createApiRequestHandler() {
             if (!currentToken) {
               return sendJson(res, 401, { error: 'Authentication required.' });
             }
-            const refreshed = refreshSession(currentToken);
+            const refreshed = await refreshSession(currentToken);
             if (!refreshed) {
               clearSessionCookie(res, req);
               return sendJson(res, 401, { error: 'Session expired or invalid.', code: 'SESSION_EXPIRED' });
             }
             setSessionCookie(res, refreshed.token, refreshed.maxAgeSeconds, req);
-            const user = getUserFromToken(refreshed.token);
+            const user = await getUserFromToken(refreshed.token);
             return sendJson(res, 200, {
               success: true,
               token: refreshed.token,
@@ -493,7 +495,7 @@ export function createApiRequestHandler() {
           if (pathname === '/api/auth/logout' && req.method === 'POST') {
             const token = extractToken(req);
             if (token) {
-              deleteSession(token);
+              await deleteSession(token);
             }
             clearSessionCookie(res, req);
             return sendJson(res, 200, { success: true, message: 'Signed out successfully.' });
@@ -501,7 +503,7 @@ export function createApiRequestHandler() {
 
           // GET /api/auth/me
           if (pathname === '/api/auth/me' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             return sendJson(res, 200, { success: true, user });
           }
@@ -521,7 +523,7 @@ export function createApiRequestHandler() {
               return sendJson(res, 400, { error: 'Enter a valid verification code.' });
             }
 
-            const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+            const userRow = await db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
             if (!userRow) {
               return sendJson(res, 404, { error: 'Account not found for this email address.' });
             }
@@ -536,7 +538,7 @@ export function createApiRequestHandler() {
               });
             }
 
-            const evRow = db.prepare(`
+            const evRow = await db.prepare(`
               SELECT * FROM email_verifications WHERE email = ? ORDER BY created_at DESC LIMIT 1
             `).get(cleanEmail);
 
@@ -553,16 +555,16 @@ export function createApiRequestHandler() {
             const submittedHash = Buffer.from(hashToken(submittedCode));
             const storedHash = Buffer.from(String(evRow.code_hash || ''));
             if (submittedHash.length !== storedHash.length || !crypto.timingSafeEqual(submittedHash, storedHash)) {
-              db.prepare('UPDATE email_verifications SET attempts = attempts + 1 WHERE id = ?').run(evRow.id);
+              await db.prepare('UPDATE email_verifications SET attempts = attempts + 1 WHERE id = ?').run(evRow.id);
               return sendJson(res, 400, { error: 'Invalid verification code. Please try again.' });
             }
 
-            db.prepare('UPDATE users SET is_verified = 1, updated_at = ? WHERE id = ?').run(new Date().toISOString(), userRow.id);
-            db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
+            await db.prepare('UPDATE users SET is_verified = 1, updated_at = ? WHERE id = ?').run(new Date().toISOString(), userRow.id);
+            await db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
 
-            const { token, expiresAt, maxAgeSeconds } = createSession(userRow.id, 30);
+            const { token, expiresAt, maxAgeSeconds } = await createSession(userRow.id, 30);
             setSessionCookie(res, token, maxAgeSeconds, req);
-            const user = getUserFromToken(token);
+            const user = await getUserFromToken(token);
 
             return sendJson(res, 200, {
               success: true,
@@ -583,8 +585,8 @@ export function createApiRequestHandler() {
               return sendJson(res, 400, { error: 'A valid email address is required.' });
             }
 
-            const userRow = db.prepare('SELECT id, is_verified FROM users WHERE email = ?').get(cleanEmail);
-            const lastCode = db.prepare(
+            const userRow = await db.prepare('SELECT id, is_verified FROM users WHERE email = ?').get(cleanEmail);
+            const lastCode = await db.prepare(
               'SELECT created_at FROM email_verifications WHERE email = ? ORDER BY created_at DESC LIMIT 1'
             ).get(cleanEmail);
             const inCooldown = lastCode && Date.now() - new Date(lastCode.created_at).getTime() < 60 * 1000;
@@ -592,8 +594,8 @@ export function createApiRequestHandler() {
               const code = String(crypto.randomInt(100000, 999999));
               const now = new Date().toISOString();
               const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-              db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
-              db.prepare(`
+              await db.prepare('DELETE FROM email_verifications WHERE email = ?').run(cleanEmail);
+              await db.prepare(`
                 INSERT INTO email_verifications (id, user_id, email, code_hash, expires_at, attempts, created_at)
                 VALUES (?, ?, ?, ?, ?, 0, ?)
               `).run('ev_' + crypto.randomUUID(), userRow.id, cleanEmail, hashToken(code), expiresAt, now);
@@ -621,14 +623,14 @@ export function createApiRequestHandler() {
               return sendJson(res, 400, { error: 'A valid email address is required.' });
             }
 
-            const userRow = db.prepare('SELECT id, email FROM users WHERE email = ?').get(cleanEmail);
+            const userRow = await db.prepare('SELECT id, email FROM users WHERE email = ?').get(cleanEmail);
             if (userRow) {
               const rawToken = crypto.randomBytes(32).toString('hex');
               const now = new Date().toISOString();
               const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-              db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(userRow.id);
-              db.prepare(`
+              await db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(userRow.id);
+              await db.prepare(`
                 INSERT INTO password_resets (id, user_id, token_hash, expires_at, created_at)
                 VALUES (?, ?, ?, ?, ?)
               `).run('pr_' + crypto.randomUUID(), userRow.id, hashToken(rawToken), expiresAt, now);
@@ -672,7 +674,7 @@ export function createApiRequestHandler() {
             }
 
             const now = new Date().toISOString();
-            const resetRow = db.prepare(`
+            const resetRow = await db.prepare(`
               SELECT * FROM password_resets
               WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
             `).get(hashToken(resetToken.trim()), now);
@@ -682,11 +684,11 @@ export function createApiRequestHandler() {
             }
 
             const { hash, salt } = hashPassword(newPassword);
-            db.prepare('UPDATE users SET password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
+            await db.prepare('UPDATE users SET password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
               .run(hash, salt, now, resetRow.user_id);
-            db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(now, resetRow.id);
+            await db.prepare('UPDATE password_resets SET used_at = ? WHERE id = ?').run(now, resetRow.id);
             // Invalidate all active sessions for security
-            deleteAllUserSessions(resetRow.user_id);
+            await deleteAllUserSessions(resetRow.user_id);
 
             return sendJson(res, 200, {
               success: true,
@@ -698,7 +700,7 @@ export function createApiRequestHandler() {
           // 3. Onboarding Interview: /api/onboarding
           // ───────────────────────────────────────────────────────────────────
           if (pathname === '/api/onboarding' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -723,7 +725,7 @@ export function createApiRequestHandler() {
             }
 
             // Verify course exists
-            const course = db.prepare('SELECT id, name FROM courses WHERE id = ?').get(primaryCourseId);
+            const course = await db.prepare('SELECT id, name FROM courses WHERE id = ?').get(primaryCourseId);
             if (!course) {
               return sendJson(res, 400, { error: 'Selected course not found.' });
             }
@@ -731,7 +733,7 @@ export function createApiRequestHandler() {
             const now = new Date().toISOString();
 
             // 1. Update basic user profile
-            db.prepare(`
+            await db.prepare(`
               UPDATE users
               SET full_name = COALESCE(?, full_name),
                   age = ?,
@@ -755,12 +757,12 @@ export function createApiRequestHandler() {
             );
 
             // 2. Upsert user_learning_profiles
-            const existingProfile = db.prepare('SELECT id FROM user_learning_profiles WHERE user_id = ?').get(user.id);
+            const existingProfile = await db.prepare('SELECT id FROM user_learning_profiles WHERE user_id = ?').get(user.id);
             const subjectsJson = JSON.stringify(selectedSubjects);
             const prefsJson = JSON.stringify(learningPreferences);
 
             if (existingProfile) {
-              db.prepare(`
+              await db.prepare(`
                 UPDATE user_learning_profiles
                 SET primary_course_id = ?,
                     active_course_id = ?,
@@ -787,7 +789,7 @@ export function createApiRequestHandler() {
               );
             } else {
               const profileId = 'ulp_' + crypto.randomUUID();
-              db.prepare(`
+              await db.prepare(`
                 INSERT INTO user_learning_profiles (
                   id, user_id, primary_course_id, active_course_id, preparation_level,
                   target_year, daily_study_availability, learning_preferences, selected_subjects,
@@ -811,7 +813,7 @@ export function createApiRequestHandler() {
 
             // 3. Upsert primary course enrollment in user_course_enrollments
             const enrollId = 'uce_' + crypto.randomUUID();
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_course_enrollments (id, user_id, course_id, enrollment_type, is_primary, selected_subjects, status, enrolled_at)
               VALUES (?, ?, ?, 'primary', 1, ?, 'active', ?)
               ON CONFLICT(user_id, course_id) DO UPDATE SET
@@ -821,7 +823,7 @@ export function createApiRequestHandler() {
             `).run(enrollId, user.id, primaryCourseId, subjectsJson, now);
 
             // 4. Seed initial realistic study planner tasks for this course
-            const existingTasks = db.prepare('SELECT COUNT(*) as cnt FROM user_study_planner_tasks WHERE user_id = ? AND course_id = ?').get(user.id, primaryCourseId);
+            const existingTasks = await db.prepare('SELECT COUNT(*) as cnt FROM user_study_planner_tasks WHERE user_id = ? AND course_id = ?').get(user.id, primaryCourseId);
             if (!existingTasks || existingTasks.cnt === 0) {
               const initialTasks = [
                 { title: `Review ${course.name} Syllabus Blueprint & Exam Pattern`, mins: 45 },
@@ -835,11 +837,11 @@ export function createApiRequestHandler() {
               for (let i = 0; i < initialTasks.length; i++) {
                 const t = initialTasks[i];
                 const taskDate = new Date(Date.now() + i * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-                insertTask.run('task_' + crypto.randomUUID(), user.id, primaryCourseId, t.title, taskDate, t.mins, now);
+                await insertTask.run('task_' + crypto.randomUUID(), user.id, primaryCourseId, t.title, taskDate, t.mins, now);
               }
             }
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               message: 'Personalization profile completed! Welcome to your learning space.',
@@ -853,7 +855,7 @@ export function createApiRequestHandler() {
 
           // GET /api/courses (Authenticated only)
           if (pathname === '/api/courses' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             const category = urlObj.searchParams.get('category');
             let query = 'SELECT * FROM courses WHERE is_active = 1';
@@ -863,26 +865,26 @@ export function createApiRequestHandler() {
               params.push(category);
             }
             query += ' ORDER BY name ASC';
-            const courses = db.prepare(query).all(...params);
+            const courses = await db.prepare(query).all(...params);
             return sendJson(res, 200, { success: true, courses });
           }
 
           // GET /api/courses/:slug (Authenticated only)
           const courseMatch = pathname.match(/^\/api\/courses\/([a-zA-Z0-9_-]+)$/);
           if (courseMatch && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             const slugOrId = courseMatch[1];
-            const course = db.prepare('SELECT * FROM courses WHERE slug = ? OR id = ?').get(slugOrId, slugOrId);
+            const course = await db.prepare('SELECT * FROM courses WHERE slug = ? OR id = ?').get(slugOrId, slugOrId);
             if (!course) {
               return sendJson(res, 404, { error: 'Course not found' });
             }
 
-            const subjects = db.prepare(`
+            const subjects = await db.prepare(`
               SELECT * FROM course_subjects WHERE course_id = ? ORDER BY display_order ASC
             `).all(course.id);
 
-            const topics = db.prepare(`
+            const topics = await db.prepare(`
               SELECT * FROM course_topics WHERE course_id = ? ORDER BY display_order ASC
             `).all(course.id);
 
@@ -903,17 +905,17 @@ export function createApiRequestHandler() {
           // GET /api/courses/:slug/subjects (Authenticated only)
           const subjectsMatch = pathname.match(/^\/api\/courses\/([a-zA-Z0-9_-]+)\/subjects$/);
           if (subjectsMatch && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             const slugOrId = subjectsMatch[1];
-            const course = db.prepare('SELECT id FROM courses WHERE slug = ? OR id = ?').get(slugOrId, slugOrId);
+            const course = await db.prepare('SELECT id FROM courses WHERE slug = ? OR id = ?').get(slugOrId, slugOrId);
             if (!course) return sendJson(res, 404, { error: 'Course not found' });
 
-            const subjects = db.prepare(`
+            const subjects = await db.prepare(`
               SELECT * FROM course_subjects WHERE course_id = ? ORDER BY display_order ASC
             `).all(course.id);
 
-            const topics = db.prepare(`
+            const topics = await db.prepare(`
               SELECT * FROM course_topics WHERE course_id = ? ORDER BY display_order ASC
             `).all(course.id);
 
@@ -929,7 +931,7 @@ export function createApiRequestHandler() {
           // 5. Course-Isolated Learning Resources: /api/resources
           // ───────────────────────────────────────────────────────────────────
           if (pathname === '/api/resources' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             let requestedCourseId = urlObj.searchParams.get('courseId');
             const subjectId = urlObj.searchParams.get('subjectId');
@@ -990,12 +992,12 @@ export function createApiRequestHandler() {
             }
 
             query += ' ORDER BY lr.created_at DESC';
-            const resources = db.prepare(query).all(...params);
+            const resources = await db.prepare(query).all(...params);
 
             // If authenticated, attach user's progress for each resource
             let enriched = resources;
             if (user && requestedCourseId) {
-              const progressRows = db.prepare(`
+              const progressRows = await db.prepare(`
                 SELECT resource_id, status, progress, last_accessed_at, completed_at
                 FROM user_learning_progress
                 WHERE user_id = ? AND course_id = ?
@@ -1023,10 +1025,10 @@ export function createApiRequestHandler() {
           // GET /api/resources/:id (Authenticated only)
           const resourceIdMatch = pathname.match(/^\/api\/resources\/([a-zA-Z0-9_-]+)$/);
           if (resourceIdMatch && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             const id = resourceIdMatch[1];
-            const resource = db.prepare(`
+            const resource = await db.prepare(`
               SELECT lr.*, c.name as course_name, c.slug as course_slug,
                      cs.name as subject_name, ct.name as topic_name
               FROM learning_resources lr
@@ -1053,7 +1055,7 @@ export function createApiRequestHandler() {
             // Record progress / last accessed
             if (user) {
               const now = new Date().toISOString();
-              db.prepare(`
+              await db.prepare(`
                 INSERT INTO user_learning_progress (id, user_id, course_id, resource_id, status, progress, last_accessed_at)
                 VALUES (?, ?, ?, ?, 'in_progress', 10, ?)
                 ON CONFLICT(user_id, course_id, resource_id) DO UPDATE SET
@@ -1070,7 +1072,7 @@ export function createApiRequestHandler() {
           // 6. Course-Aware Search: /api/search (Authenticated only)
           // ───────────────────────────────────────────────────────────────────
           if (pathname === '/api/search' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             const query = urlObj.searchParams.get('q') || '';
 
@@ -1099,7 +1101,7 @@ export function createApiRequestHandler() {
             }
 
             sql += ' LIMIT 15';
-            const results = db.prepare(sql).all(...params);
+            const results = await db.prepare(sql).all(...params);
 
             return sendJson(res, 200, {
               success: true,
@@ -1113,7 +1115,7 @@ export function createApiRequestHandler() {
           // 7. Personalized Dashboard: /api/dashboard
           // ─────────────────────────────────────────────────────────────────
           if (pathname === '/api/dashboard' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             if (!user.learningProfile || !user.learningProfile.onboardingCompleted) {
@@ -1126,18 +1128,18 @@ export function createApiRequestHandler() {
             const activeCourseId = user.learningProfile.active_course_id || user.learningProfile.primary_course_id;
 
             // 1. Fetch active course
-            const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(activeCourseId);
+            const course = await db.prepare('SELECT * FROM courses WHERE id = ?').get(activeCourseId);
             if (!course) {
               return sendJson(res, 404, { error: 'Active course not found.' });
             }
 
             // 2. Fetch subjects for active course
-            const subjects = db.prepare(`
+            const subjects = await db.prepare(`
               SELECT * FROM course_subjects WHERE course_id = ? ORDER BY display_order ASC
             `).all(activeCourseId);
 
             // 3. Continue Learning item: Find most recently accessed resource or topic
-            const continueLearningRow = db.prepare(`
+            const continueLearningRow = await db.prepare(`
               SELECT ulp.*, lr.title, lr.resource_type, lr.difficulty,
                      cs.name as subject_name, ct.name as topic_name
               FROM user_learning_progress ulp
@@ -1166,11 +1168,11 @@ export function createApiRequestHandler() {
               recParams.push(...userSubjects);
             }
             recQuery += ' ORDER BY lr.created_at DESC LIMIT 6';
-            const recommendations = db.prepare(recQuery).all(...recParams);
+            const recommendations = await db.prepare(recQuery).all(...recParams);
 
             // 5. Study Planner tasks for active course
             const today = new Date().toISOString().split('T')[0];
-            const tasks = db.prepare(`
+            const tasks = await db.prepare(`
               SELECT * FROM user_study_planner_tasks
               WHERE user_id = ? AND course_id = ?
               ORDER BY scheduled_date ASC, created_at ASC
@@ -1178,26 +1180,26 @@ export function createApiRequestHandler() {
             `).all(user.id, activeCourseId);
 
             // 6. Real Progress Overview (NEVER fake stats!)
-            const totalResourcesRow = db.prepare(`
+            const totalResourcesRow = await db.prepare(`
               SELECT COUNT(*) as cnt FROM learning_resources WHERE course_id = ?
             `).get(activeCourseId);
 
-            const completedResourcesRow = db.prepare(`
+            const completedResourcesRow = await db.prepare(`
               SELECT COUNT(*) as cnt FROM user_learning_progress
               WHERE user_id = ? AND course_id = ? AND status = 'completed'
             `).get(user.id, activeCourseId);
 
-            const inProgressResourcesRow = db.prepare(`
+            const inProgressResourcesRow = await db.prepare(`
               SELECT COUNT(*) as cnt FROM user_learning_progress
               WHERE user_id = ? AND course_id = ? AND status = 'in_progress'
             `).get(user.id, activeCourseId);
 
-            const totalTopicsRow = db.prepare(`
+            const totalTopicsRow = await db.prepare(`
               SELECT COUNT(*) as cnt FROM course_topics WHERE course_id = ?
             `).get(activeCourseId);
 
             // Real mock test attempts
-            const mockAttempts = db.prepare(`
+            const mockAttempts = await db.prepare(`
               SELECT * FROM user_mock_attempts
               WHERE user_id = ? AND course_id = ?
               ORDER BY attempted_at DESC
@@ -1208,7 +1210,7 @@ export function createApiRequestHandler() {
               : null;
 
             // Study sessions count
-            const totalStudySessions = db.prepare(`
+            const totalStudySessions = await db.prepare(`
               SELECT COUNT(DISTINCT DATE(last_accessed_at)) as cnt
               FROM user_learning_progress
               WHERE user_id = ? AND course_id = ?
@@ -1250,7 +1252,7 @@ export function createApiRequestHandler() {
 
           // GET /api/learning-profile
           if (pathname === '/api/learning-profile' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             return sendJson(res, 200, {
               success: true,
@@ -1261,14 +1263,14 @@ export function createApiRequestHandler() {
 
           // PUT /api/learning-profile
           if (pathname === '/api/learning-profile' && req.method === 'PUT') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
             const { preparationLevel, targetYear, dailyStudyAvailability, learningPreferences, preferredLanguage } = body;
             const now = new Date().toISOString();
 
-            db.prepare(`
+            await db.prepare(`
               UPDATE user_learning_profiles
               SET preparation_level = COALESCE(?, preparation_level),
                   target_year = COALESCE(?, target_year),
@@ -1287,7 +1289,7 @@ export function createApiRequestHandler() {
               user.id
             );
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               message: 'Learning preferences updated.',
@@ -1297,7 +1299,7 @@ export function createApiRequestHandler() {
 
           // POST /api/learning-profile/switch-course (Fast course switcher)
           if (pathname === '/api/learning-profile/switch-course' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1306,7 +1308,7 @@ export function createApiRequestHandler() {
             if (!courseId) return sendJson(res, 400, { error: 'Course ID is required.' });
 
             // Verify that the user is enrolled in this course
-            const enrollment = db.prepare(`
+            const enrollment = await db.prepare(`
               SELECT * FROM user_course_enrollments WHERE user_id = ? AND course_id = ?
             `).get(user.id, courseId);
 
@@ -1315,13 +1317,13 @@ export function createApiRequestHandler() {
             }
 
             const now = new Date().toISOString();
-            db.prepare(`
+            await db.prepare(`
               UPDATE user_learning_profiles
               SET active_course_id = ?, updated_at = ?
               WHERE user_id = ?
             `).run(courseId, now, user.id);
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               activeCourseId: courseId,
@@ -1332,7 +1334,7 @@ export function createApiRequestHandler() {
 
           // POST /api/learning-profile/change-primary (Change primary examination)
           if (pathname === '/api/learning-profile/change-primary' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1340,13 +1342,13 @@ export function createApiRequestHandler() {
 
             if (!newPrimaryCourseId) return sendJson(res, 400, { error: 'New primary course ID is required.' });
 
-            const course = db.prepare('SELECT id, name FROM courses WHERE id = ?').get(newPrimaryCourseId);
+            const course = await db.prepare('SELECT id, name FROM courses WHERE id = ?').get(newPrimaryCourseId);
             if (!course) return sendJson(res, 404, { error: 'Course not found.' });
 
             const now = new Date().toISOString();
 
             // Set all existing enrollments to is_primary = 0, enrollment_type = 'secondary'
-            db.prepare(`
+            await db.prepare(`
               UPDATE user_course_enrollments
               SET is_primary = 0, enrollment_type = 'secondary'
               WHERE user_id = ?
@@ -1354,7 +1356,7 @@ export function createApiRequestHandler() {
 
             // Upsert new primary enrollment
             const enrollId = 'uce_' + crypto.randomUUID();
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_course_enrollments (id, user_id, course_id, enrollment_type, is_primary, selected_subjects, status, enrolled_at)
               VALUES (?, ?, ?, 'primary', 1, '[]', 'active', ?)
               ON CONFLICT(user_id, course_id) DO UPDATE SET
@@ -1364,7 +1366,7 @@ export function createApiRequestHandler() {
             `).run(enrollId, user.id, newPrimaryCourseId, now);
 
             // Update user_learning_profiles
-            db.prepare(`
+            await db.prepare(`
               UPDATE user_learning_profiles
               SET primary_course_id = ?,
                   active_course_id = ?,
@@ -1372,7 +1374,7 @@ export function createApiRequestHandler() {
               WHERE user_id = ?
             `).run(newPrimaryCourseId, newPrimaryCourseId, now, user.id);
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               message: `Primary examination successfully updated to ${course.name}.`,
@@ -1382,20 +1384,20 @@ export function createApiRequestHandler() {
 
           // POST /api/learning-profile/enroll (Add secondary course)
           if (pathname === '/api/learning-profile/enroll' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
             const { courseId, selectedSubjects = [] } = body;
 
             if (!courseId) return sendJson(res, 400, { error: 'Course ID is required.' });
-            const course = db.prepare('SELECT id, name FROM courses WHERE id = ?').get(courseId);
+            const course = await db.prepare('SELECT id, name FROM courses WHERE id = ?').get(courseId);
             if (!course) return sendJson(res, 404, { error: 'Course not found.' });
 
             const now = new Date().toISOString();
             const enrollId = 'uce_' + crypto.randomUUID();
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_course_enrollments (id, user_id, course_id, enrollment_type, is_primary, selected_subjects, status, enrolled_at)
               VALUES (?, ?, ?, 'secondary', 0, ?, 'active', ?)
               ON CONFLICT(user_id, course_id) DO UPDATE SET
@@ -1403,7 +1405,7 @@ export function createApiRequestHandler() {
                 selected_subjects = excluded.selected_subjects
             `).run(enrollId, user.id, courseId, JSON.stringify(selectedSubjects), now);
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               message: `Successfully enrolled in ${course.name} as a secondary course.`,
@@ -1413,7 +1415,7 @@ export function createApiRequestHandler() {
 
           // POST /api/learning-profile/unenroll (Remove secondary course)
           if (pathname === '/api/learning-profile/unenroll' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1427,20 +1429,20 @@ export function createApiRequestHandler() {
               });
             }
 
-            db.prepare(`
+            await db.prepare(`
               DELETE FROM user_course_enrollments WHERE user_id = ? AND course_id = ?
             `).run(user.id, courseId);
 
             // If active course was this course, switch active course back to primary
             if (user.learningProfile?.active_course_id === courseId) {
-              db.prepare(`
+              await db.prepare(`
                 UPDATE user_learning_profiles
                 SET active_course_id = primary_course_id, updated_at = ?
                 WHERE user_id = ?
               `).run(new Date().toISOString(), user.id);
             }
 
-            const updatedUser = getUserFromToken(extractToken(req));
+            const updatedUser = await getUserFromToken(extractToken(req));
             return sendJson(res, 200, {
               success: true,
               message: 'Successfully removed course enrollment.',
@@ -1450,7 +1452,7 @@ export function createApiRequestHandler() {
 
           // POST /api/learning-profile/update-subjects
           if (pathname === '/api/learning-profile/update-subjects' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1459,14 +1461,14 @@ export function createApiRequestHandler() {
             if (!courseId) return sendJson(res, 400, { error: 'Course ID is required.' });
 
             const subjectsJson = JSON.stringify(selectedSubjects);
-            db.prepare(`
+            await db.prepare(`
               UPDATE user_course_enrollments
               SET selected_subjects = ?
               WHERE user_id = ? AND course_id = ?
             `).run(subjectsJson, user.id, courseId);
 
             if (user.learningProfile?.primary_course_id === courseId) {
-              db.prepare(`
+              await db.prepare(`
                 UPDATE user_learning_profiles
                 SET selected_subjects = ?, updated_at = ?
                 WHERE user_id = ?
@@ -1482,17 +1484,17 @@ export function createApiRequestHandler() {
 
           // GET /api/progress?courseId=...
           if (pathname === '/api/progress' && req.method === 'GET') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const courseId = url.searchParams.get('courseId') || '';
             const rows = courseId
-              ? db.prepare(`
+              ? await db.prepare(`
                   SELECT resource_id, status, progress, last_accessed_at, completed_at
                   FROM user_learning_progress
                   WHERE user_id = ? AND course_id = ?
                 `).all(user.id, courseId)
-              : db.prepare(`
+              : await db.prepare(`
                   SELECT course_id, resource_id, status, progress, last_accessed_at, completed_at
                   FROM user_learning_progress
                   WHERE user_id = ?
@@ -1503,7 +1505,7 @@ export function createApiRequestHandler() {
 
           // POST /api/progress
           if (pathname === '/api/progress' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1521,7 +1523,7 @@ export function createApiRequestHandler() {
             const now = new Date().toISOString();
             const completedAt = status === 'completed' ? now : null;
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_learning_progress (
                 id, user_id, course_id, resource_id, status, progress, last_accessed_at, completed_at
               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -1537,7 +1539,7 @@ export function createApiRequestHandler() {
 
           // POST /api/planner/task
           if (pathname === '/api/planner/task' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1545,7 +1547,7 @@ export function createApiRequestHandler() {
 
             if (taskId && isCompleted !== undefined) {
               // Toggle task status
-              db.prepare(`
+              await db.prepare(`
                 UPDATE user_study_planner_tasks
                 SET is_completed = ?
                 WHERE id = ? AND user_id = ?
@@ -1558,7 +1560,7 @@ export function createApiRequestHandler() {
             }
 
             const newId = 'task_' + crypto.randomUUID();
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_study_planner_tasks (id, user_id, course_id, title, scheduled_date, duration_minutes, is_completed, created_at)
               VALUES (?, ?, ?, ?, ?, ?, 0, ?)
             `).run(newId, user.id, courseId, title, scheduledDate, durationMinutes, new Date().toISOString());
@@ -1568,7 +1570,7 @@ export function createApiRequestHandler() {
 
           // POST /api/mock/attempt
           if (pathname === '/api/mock/attempt' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
 
             const body = await parseJsonBody(req);
@@ -1587,7 +1589,7 @@ export function createApiRequestHandler() {
             const now = new Date().toISOString();
             const id = 'mock_' + crypto.randomUUID();
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO user_mock_attempts (id, user_id, course_id, mock_title, score, total_marks, accuracy_percent, attempted_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `).run(id, user.id, courseId, mockTitle, score, totalMarks, accuracy, now);
@@ -1601,7 +1603,7 @@ export function createApiRequestHandler() {
 
           // POST /api/admin/courses
           if (pathname === '/api/admin/courses' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             if (user.role !== 'admin') {
               return sendJson(res, 403, { error: 'Admin privileges required.' });
@@ -1617,7 +1619,7 @@ export function createApiRequestHandler() {
             const id = slug.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
             const now = new Date().toISOString();
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO courses (id, name, slug, description, category, icon, difficulty_level, is_active, created_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
             `).run(id, name, slug, description || '', category, icon || 'BookOpen', difficultyLevel || 'All Levels', now);
@@ -1627,7 +1629,7 @@ export function createApiRequestHandler() {
 
           // POST /api/admin/resources
           if (pathname === '/api/admin/resources' && req.method === 'POST') {
-            const user = requireAuth(req, res);
+            const user = await requireAuth(req, res);
             if (!user) return;
             if (user.role !== 'admin') {
               return sendJson(res, 403, { error: 'Admin privileges required.' });
@@ -1662,7 +1664,7 @@ export function createApiRequestHandler() {
             const id = 'res_' + crypto.randomUUID();
             const now = new Date().toISOString();
 
-            db.prepare(`
+            await db.prepare(`
               INSERT INTO learning_resources (
                 id, course_id, subject_id, topic_id, title, description, resource_type,
                 content, file_url, video_url, difficulty, visibility, created_at, updated_at
@@ -1696,7 +1698,9 @@ export function createApiRequestHandler() {
               res,
               pathname,
               urlObj,
-              db,
+              // RAG is a local-only stack (FAISS + Ollama); it keeps using the
+              // synchronous local database and does not run serverless.
+              db: getDb(),
               sendJson,
               parseJsonBody,
               requireAuth,
