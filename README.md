@@ -14,7 +14,7 @@
 
 **A unified, non-commercial public repository that maps world-class Open Educational Resources (OER), peer-reviewed textbooks, official government portals, and verified Previous Year Question (PYQ) banks onto structured roadmaps for major competitive examinations.**
 
-[Overview](#overview) • [Features](#key-features) • [Exam Coverage](#indexed-examinations) • [Open Platforms](#indexed-open-platforms) • [Routing Map](#routing-map) • [Getting Started](#getting-started) • [Deployment](#deployment-on-vercel)
+[Overview](#overview) • [Features](#key-features) • [Exam Coverage](#indexed-examinations) • [Open Platforms](#indexed-open-platforms) • [Routing Map](#routing-map) • [Getting Started](#getting-started) • [Deployment](#deployment)
 
 ---
 
