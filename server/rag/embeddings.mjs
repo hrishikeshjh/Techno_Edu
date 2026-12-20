@@ -24,6 +24,34 @@ function joinApiUrl(baseUrl, pathname) {
   return `${String(baseUrl || '').replace(/\/+$/, '')}/${String(pathname || '').replace(/^\/+/, '')}`;
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Rolling one-minute window of embedding inputs sent to the provider. Free
+// tiers (Gemini: 100 inputs/min) reject large ingestions otherwise.
+const embeddingRateWindow = [];
+
+async function throttleEmbeddingInputs(inputCount, maxInputsPerMinute) {
+  if (!maxInputsPerMinute || inputCount <= 1) return;
+
+  const windowMs = 60_000;
+  while (true) {
+    const now = Date.now();
+    while (embeddingRateWindow.length > 0 && embeddingRateWindow[0] <= now - windowMs) {
+      embeddingRateWindow.shift();
+    }
+
+    if (embeddingRateWindow.length + inputCount <= maxInputsPerMinute) {
+      for (let i = 0; i < inputCount; i++) {
+        embeddingRateWindow.push(now);
+      }
+      return;
+    }
+
+    const waitMs = embeddingRateWindow[0] + windowMs - now + 100;
+    await sleep(Math.max(250, Math.min(waitMs, 5_000)));
+  }
+}
+
 async function readErrorBody(response) {
   try {
     const text = await response.text();
@@ -49,38 +77,56 @@ function authHeaders(apiKey) {
  * @returns {Promise<number[][]>}
  */
 async function requestEmbeddings(inputs, model, config, signal) {
-  const response = await fetch(joinApiUrl(config.embeddingApiBaseUrl, 'embeddings'), {
-    method: 'POST',
-    headers: authHeaders(config.embeddingApiKey),
-    body: JSON.stringify({
-      model,
-      input: inputs.length === 1 ? inputs[0] : inputs,
-    }),
-    signal,
-  });
+  const maxAttempts = 5;
 
-  if (!response.ok) {
-    const body = await readErrorBody(response);
-    const error = new Error(`Embedding API error ${response.status}: ${body || response.statusText}`);
-    error.status = response.status;
-    throw error;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    await throttleEmbeddingInputs(inputs.length, config.embeddingApiMaxInputsPerMinute);
+
+    const response = await fetch(joinApiUrl(config.embeddingApiBaseUrl, 'embeddings'), {
+      method: 'POST',
+      headers: authHeaders(config.embeddingApiKey),
+      body: JSON.stringify({
+        model,
+        input: inputs.length === 1 ? inputs[0] : inputs,
+      }),
+      signal,
+    });
+
+    if (!response.ok) {
+      const body = await readErrorBody(response);
+      if ((response.status === 429 || response.status === 503) && attempt < maxAttempts) {
+        const retryAfter = Number(response.headers.get('retry-after'));
+        const delayMs =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? retryAfter * 1000
+            : Math.min(60_000, 5_000 * 2 ** (attempt - 1));
+        await sleep(delayMs + Math.floor(Math.random() * 500));
+        continue;
+      }
+
+      const error = new Error(`Embedding API error ${response.status}: ${body || response.statusText}`);
+      error.status = response.status;
+      throw error;
+    }
+
+    const data = await response.json();
+    const rows = Array.isArray(data?.data) ? data.data : [];
+    const vectors = rows
+      .slice()
+      .sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0))
+      .map((row) => row?.embedding)
+      .filter((embedding) => Array.isArray(embedding) && embedding.length > 0);
+
+    if (vectors.length !== inputs.length) {
+      throw new Error(
+        `Embedding API returned ${vectors.length} vectors for ${inputs.length} inputs (model "${model}")`
+      );
+    }
+
+    return vectors;
   }
 
-  const data = await response.json();
-  const rows = Array.isArray(data?.data) ? data.data : [];
-  const vectors = rows
-    .slice()
-    .sort((a, b) => (a?.index ?? 0) - (b?.index ?? 0))
-    .map((row) => row?.embedding)
-    .filter((embedding) => Array.isArray(embedding) && embedding.length > 0);
-
-  if (vectors.length !== inputs.length) {
-    throw new Error(
-      `Embedding API returned ${vectors.length} vectors for ${inputs.length} inputs (model "${model}")`
-    );
-  }
-
-  return vectors;
+  throw new Error('Embedding API request failed after retries');
 }
 
 /**

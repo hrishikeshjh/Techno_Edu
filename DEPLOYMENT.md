@@ -64,8 +64,10 @@ VITE_R2_BLOGS_BASE_URL=https://pub-....r2.dev
 # RAG — external OpenAI-compatible provider (no Ollama required)
 RAG_OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 RAG_OPENAI_API_KEY=<Gemini API key>
-RAG_LLM_API_MODEL=gemini-2.5-flash
+RAG_LLM_API_MODEL=gemini-3.5-flash-lite
 RAG_EMBEDDING_API_MODEL=gemini-embedding-001
+# Gemini free tier allows 100 embedding inputs/minute. Keep ingestion below it.
+RAG_EMBEDDING_API_MAX_INPUTS_PER_MINUTE=90
 OLLAMA_DISABLED=true
 
 # RAG — local Ollama alternative (only on hosts with >= 4 GB RAM / 5 GB volume)
@@ -93,7 +95,8 @@ OLLAMA_DISABLED=true
 | `AUTH_SESSION_SECRET` | `openssl rand -hex 32`. Server-only. |
 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Google Cloud Console → **APIs & Services → Credentials → OAuth 2.0 Web Client**. Add `APP_URL` under **Authorized JavaScript origins**. |
 | `RAG_OPENAI_API_KEY` | <https://aistudio.google.com/apikey> → **Create API key** (free tier). Or Groq/OpenRouter/vLLM key. |
-| `RAG_LLM_API_MODEL`, `RAG_EMBEDDING_API_MODEL` | Model IDs supported by your provider. For Gemini OpenAI-compat: chat `gemini-2.5-flash`, embeddings `gemini-embedding-001`. Check available IDs with `GET <RAG_OPENAI_BASE_URL>/models`. |
+| `RAG_LLM_API_MODEL`, `RAG_EMBEDDING_API_MODEL` | Model IDs supported by your provider. For Gemini OpenAI-compat: chat `gemini-3.5-flash-lite`, embeddings `gemini-embedding-001`. Check available IDs with `GET <RAG_OPENAI_BASE_URL>/models`. |
+| `RAG_EMBEDDING_API_MAX_INPUTS_PER_MINUTE` | Client-side throttle for embedding ingestion (default `90`, safe for Gemini's free 100/min limit). Raise on paid plans. |
 | `CLOUDFLARE_ACCOUNT_ID`, `R2_*` | Cloudflare Dashboard → **R2 Object Storage** → Account ID; **Manage R2 API Tokens → Create API Token** (Object Read & Write, scoped to bucket). Rotate any previously committed keys. |
 | `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `VITE_R2_*` | Bucket name and public `https://pub-....r2.dev` URL from bucket Settings. |
 

@@ -80,6 +80,10 @@ export function getRagConfig() {
     embeddingApiKey,
     embeddingApiModel: (process.env.RAG_EMBEDDING_API_MODEL || '').trim() || null,
     embeddingApiBatchSize: parsePositiveInt(process.env.RAG_EMBEDDING_API_BATCH_SIZE, 32),
+    embeddingApiMaxInputsPerMinute: parsePositiveInt(
+      process.env.RAG_EMBEDDING_API_MAX_INPUTS_PER_MINUTE,
+      90
+    ),
     useExternalLlm: Boolean(llmApiBaseUrl && llmApiKey),
     useExternalEmbeddings: Boolean(embeddingApiBaseUrl && embeddingApiKey),
     chunkSize,
