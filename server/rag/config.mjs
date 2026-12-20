@@ -54,7 +54,8 @@ export function getRagConfig() {
       ? rawLogsDir
       : path.resolve(ROOT_DIR, rawLogsDir);
 
-  const llmModel = (process.env.RAG_LLM_MODEL || 'llama3.2:3b').trim();
+  const llmModelRaw = (process.env.RAG_LLM_MODEL || 'llama3.2:3b').trim();
+  const embeddingModelRaw = (process.env.RAG_EMBEDDING_MODEL || 'nomic-embed-text').trim();
 
   // Optional OpenAI-compatible provider (Gemini, Groq, OpenRouter, vLLM, ...).
   // When configured, chat and/or embeddings are sent to that API instead of
@@ -68,24 +69,31 @@ export function getRagConfig() {
     .trim()
     .replace(/\/+$/, '');
   const embeddingApiKey = (process.env.RAG_EMBEDDING_API_KEY || sharedApiKey).trim();
+  const useExternalLlm = Boolean(llmApiBaseUrl && llmApiKey);
+  const useExternalEmbeddings = Boolean(embeddingApiBaseUrl && embeddingApiKey);
+  const llmApiModel = (process.env.RAG_LLM_API_MODEL || '').trim() || llmModelRaw;
+  const embeddingApiModel = (process.env.RAG_EMBEDDING_API_MODEL || '').trim() || null;
+  const activeLlmModel = useExternalLlm ? llmApiModel : llmModelRaw;
 
   return {
-    embeddingModel: (process.env.RAG_EMBEDDING_MODEL || 'nomic-embed-text').trim(),
-    llmModel,
-    rerankModel: (process.env.RAG_RERANK_MODEL || llmModel).trim(),
+    // Active models (reflect the external provider when configured) so logs
+    // and API metadata report the model that actually served the request.
+    embeddingModel: useExternalEmbeddings ? embeddingApiModel || embeddingModelRaw : embeddingModelRaw,
+    llmModel: activeLlmModel,
+    rerankModel: (process.env.RAG_RERANK_MODEL || activeLlmModel).trim(),
     llmApiBaseUrl,
     llmApiKey,
-    llmApiModel: (process.env.RAG_LLM_API_MODEL || '').trim() || llmModel,
+    llmApiModel,
     embeddingApiBaseUrl,
     embeddingApiKey,
-    embeddingApiModel: (process.env.RAG_EMBEDDING_API_MODEL || '').trim() || null,
+    embeddingApiModel,
     embeddingApiBatchSize: parsePositiveInt(process.env.RAG_EMBEDDING_API_BATCH_SIZE, 32),
     embeddingApiMaxInputsPerMinute: parsePositiveInt(
       process.env.RAG_EMBEDDING_API_MAX_INPUTS_PER_MINUTE,
       90
     ),
-    useExternalLlm: Boolean(llmApiBaseUrl && llmApiKey),
-    useExternalEmbeddings: Boolean(embeddingApiBaseUrl && embeddingApiKey),
+    useExternalLlm,
+    useExternalEmbeddings,
     chunkSize,
     chunkOverlap,
     topK: parsePositiveInt(process.env.RAG_TOP_K, 5),

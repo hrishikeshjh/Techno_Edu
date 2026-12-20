@@ -187,3 +187,11 @@ test('getPublicRagConfig never exposes API keys', () => {
   assert.notEqual(config.embeddingApiKey, 'test-api-key');
   assert.equal(JSON.stringify(config).includes('test-api-key'), false);
 });
+
+test('active model names reflect the external provider', () => {
+  const config = getPublicRagConfig();
+  assert.equal(config.llmModel, 'test-chat-model');
+  assert.equal(config.embeddingModel, 'test-embed-model');
+  assert.equal(config.useExternalLlm, true);
+  assert.equal(config.useExternalEmbeddings, true);
+});
