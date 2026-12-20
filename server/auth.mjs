@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
 import { getDb } from './db.mjs';
+import { isPlaceholderValue } from './env.mjs';
 
 const SESSION_COOKIE_NAME = 'technoedu_token';
+// In HTTPS/production the __Host- prefix pins the cookie to this exact host,
+// Path=/ and Secure, preventing sibling-subdomain cookie injection.
+const SECURE_SESSION_COOKIE_NAME = '__Host-technoedu_token';
 
 export function hashPassword(password, existingSalt = null) {
   const salt = existingSalt || crypto.randomBytes(16).toString('hex');
@@ -27,8 +31,19 @@ export function verifyPassword(password, storedHash, salt) {
   return crypto.timingSafeEqual(a, b);
 }
 
+function getTokenPepper() {
+  const secret = (process.env.AUTH_SESSION_SECRET || '').trim();
+  return !secret || isPlaceholderValue(secret) ? null : secret;
+}
+
 export function hashToken(rawToken) {
-  return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
+  const value = String(rawToken);
+  const pepper = getTokenPepper();
+  // Keyed hash so a leaked sessions/OTP table cannot be cracked offline
+  // (especially 6-digit verification codes) without the server secret.
+  return pepper
+    ? crypto.createHmac('sha256', pepper).update(value).digest('hex')
+    : crypto.createHash('sha256').update(value).digest('hex');
 }
 
 export function createSession(userId, ttlDays = 30) {
@@ -86,10 +101,13 @@ export function refreshSession(token, ttlDays = null) {
   const absoluteCap = session.created_at
     ? new Date(session.created_at).getTime() + 90 * 24 * 60 * 60 * 1000
     : Infinity;
+  // Rotate the opaque token on every refresh so a leaked/old token stops
+  // working immediately after the legitimate client refreshes.
+  const nextToken = crypto.randomBytes(32).toString('hex');
   const expiresAt = new Date(Math.min(now.getTime() + safeDays * 24 * 60 * 60 * 1000, absoluteCap)).toISOString();
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE id = ?').run(expiresAt, session.id);
+  db.prepare('UPDATE sessions SET token = ?, expires_at = ? WHERE id = ?').run(hashToken(nextToken), expiresAt, session.id);
 
-  return { token, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
+  return { token: nextToken, expiresAt, maxAgeSeconds: safeDays * 24 * 60 * 60 };
 }
 
 export function deleteSession(token) {
@@ -104,6 +122,13 @@ export function deleteAllUserSessions(userId) {
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
 }
 
+export function cleanupExpiredAuthData(db = getDb()) {
+  const now = new Date().toISOString();
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+  db.prepare('DELETE FROM email_verifications WHERE expires_at <= ?').run(now);
+  db.prepare('DELETE FROM password_resets WHERE expires_at <= ? OR used_at IS NOT NULL').run(now);
+}
+
 function isSecureRequest(req) {
   if (process.env.NODE_ENV === 'production') return true;
   const proto = req?.headers?.['x-forwarded-proto'];
@@ -113,9 +138,13 @@ function isSecureRequest(req) {
   return Boolean(req?.socket?.encrypted);
 }
 
+function cookieNameFor(req) {
+  return isSecureRequest(req) ? SECURE_SESSION_COOKIE_NAME : SESSION_COOKIE_NAME;
+}
+
 export function setSessionCookie(res, token, maxAgeSeconds, req) {
   const parts = [
-    `${SESSION_COOKIE_NAME}=${token}`,
+    `${cookieNameFor(req)}=${token}`,
     'HttpOnly',
     'Path=/',
     'SameSite=Lax',
@@ -128,17 +157,26 @@ export function setSessionCookie(res, token, maxAgeSeconds, req) {
 }
 
 export function clearSessionCookie(res, req) {
-  const parts = [
-    `${SESSION_COOKIE_NAME}=`,
-    'HttpOnly',
-    'Path=/',
-    'SameSite=Lax',
-    'Max-Age=0',
-  ];
-  if (isSecureRequest(req)) {
-    parts.push('Secure');
-  }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  const secure = isSecureRequest(req);
+  const clearOne = (name) => {
+    const parts = [
+      `${name}=`,
+      'HttpOnly',
+      'Path=/',
+      'SameSite=Lax',
+      'Max-Age=0',
+    ];
+    if (secure) parts.push('Secure');
+    return parts.join('; ');
+  };
+  // Always clear both the legacy name and the __Host- name so old cookies
+  // from before the hardening deploy are removed too.
+  res.setHeader(
+    'Set-Cookie',
+    secure
+      ? [clearOne(SESSION_COOKIE_NAME), clearOne(SECURE_SESSION_COOKIE_NAME)]
+      : clearOne(SESSION_COOKIE_NAME)
+  );
 }
 
 export function extractToken(req) {
@@ -151,7 +189,7 @@ export function extractToken(req) {
   }
 
   const cookieHeader = req.headers['cookie'] || '';
-  const match = cookieHeader.match(/(?:^|;\s*)technoedu_token=([a-zA-Z0-9]+)/);
+  const match = cookieHeader.match(/(?:^|;\s*)(?:__Host-)?technoedu_token=([a-zA-Z0-9]+)/);
   if (match) {
     return match[1];
   }

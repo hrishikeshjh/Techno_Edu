@@ -255,17 +255,15 @@ npm run preview
 
 ---
 
-## Deployment on Vercel
+## Deployment (Production)
 
-The repository is pre-configured for one-click deployment:
+TechnoEdu uses a local SQLite database, a local FAISS vector store and a local
+Ollama instance for RAG, so production needs a **persistent container host with
+a volume** (Railway, Fly.io, Render or a VPS) — not Vercel serverless.
 
-1. Go to [vercel.com/new](https://vercel.com/new) and import `hrishikeshjh/technoedu`.
-2. Vercel auto-detects the stack:
-   - **Framework Preset:** Vite
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. The included [`vercel.json`](./vercel.json) rewrites every path to `index.html`, ensuring SPA routes (`/exams/upsc`, `/library?exam=...`) never 404 on refresh or deep link.
-4. Click **Deploy**.
+See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the recommended Railway setup, the
+included `Dockerfile` / `docker-compose.yml`, every environment variable and
+where to obtain it, and the post-deploy verification checklist.
 
 ---
 
@@ -351,14 +349,15 @@ Copy `.env.example` to `.env` (or `.env.local`) and configure the required value
 
 | Variable | Visibility | Required | Description |
 | --- | --- | --- | --- |
-| `VITE_APP_URL` / `APP_URL` | Public / Server | Optional (default `http://localhost:3000`) | Base URL used for password reset and verification links |
+| `VITE_APP_URL` / `APP_URL` | Public / Server | **Required in production** | Public origin used for CORS, CSRF and password reset links |
 | `VITE_API_BASE_URL` | Public | Optional | Custom API origin (leave empty for same-origin `/api`) |
 | `NODE_ENV` | Server | Optional (`development` / `production`) | Runtime environment mode |
 | `PORT` | Server | Optional (default `3000`) | Server port for `npm start` and `vite` |
-| `AUTH_SESSION_SECRET` | Server-only | **Required in production** | 64-character random hex secret for session security |
+| `AUTH_SESSION_SECRET` | Server-only | **Required in production** | 64-character random hex secret (HMAC pepper for session/OTP/reset tokens) |
 | `VITE_GOOGLE_CLIENT_ID` | Public | Optional | Google OAuth 2.0 Web Client ID for browser sign-in |
 | `GOOGLE_CLIENT_ID` | Server-only | Optional | Google OAuth 2.0 Client ID for server token verification |
-| `EMAIL_PROVIDER_API_KEY` | Server-only | Optional | Resend-compatible API key for email verification & password resets |
-| `EMAIL_FROM` | Server-only | Optional | Verified sender email address |
+| `EMAIL_PROVIDER_API_KEY` | Server-only | **Required in production** | Resend-compatible API key for email verification & password resets |
+| `EMAIL_FROM` | Server-only | **Required in production** | Verified sender email address |
+| `TECHNOEDU_DB_PATH` | Server-only | Optional | Path to persistent SQLite database file (required on ephemeral hosts) |
 | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Server-only | Optional | Cloudflare R2 storage credentials |
 | `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `VITE_R2_PUBLIC_URL`, `VITE_R2_BLOGS_BASE_URL` | Server / Public | Optional | Cloudflare R2 bucket and public CDN URLs |

@@ -14,6 +14,9 @@ let envLoaded = false;
 export function loadEnvFiles() {
   if (envLoaded) return;
   envLoaded = true;
+  // Tests and containerized deployments that inject env vars directly can
+  // skip reading local files so a developer's .env never leaks into them.
+  if (process.env.TECHNOEDU_SKIP_ENV_FILES === '1') return;
 
   for (const filename of ['.env', '.env.local']) {
     const envPath = path.join(ROOT_DIR, filename);
@@ -77,12 +80,23 @@ export function validateStartupEnv() {
   const missingRequired = [];
   const missingOptional = [];
 
-  if (isPlaceholderValue(process.env.AUTH_SESSION_SECRET)) {
-    if (isProd) {
-      missingRequired.push('AUTH_SESSION_SECRET');
-    } else {
-      missingOptional.push('AUTH_SESSION_SECRET (using ephemeral dev secret; set a 64-char hex secret for production)');
+  if (isProd) {
+    // A production signup without an email provider would silently auto-verify
+    // addresses (anyone could claim someone else's email), and password reset
+    // links would never be delivered. Make both hard requirements instead.
+    const secret = (process.env.AUTH_SESSION_SECRET || '').trim();
+    if (isPlaceholderValue(secret) || !/^[0-9a-f]{64}$/i.test(secret)) {
+      missingRequired.push('AUTH_SESSION_SECRET (must be a 64-character random hex string; generate with `openssl rand -hex 32`)');
     }
+    if (!isEmailProviderConfigured()) {
+      missingRequired.push('EMAIL_PROVIDER_API_KEY / EMAIL_FROM (required in production to verify emails and send password reset links)');
+    }
+    const appUrl = (process.env.APP_URL || process.env.VITE_APP_URL || '').trim();
+    if (!appUrl) {
+      missingRequired.push('APP_URL (public https URL used in password reset links, e.g. https://yourdomain.com)');
+    }
+  } else if (isPlaceholderValue(process.env.AUTH_SESSION_SECRET)) {
+    missingOptional.push('AUTH_SESSION_SECRET (using ephemeral dev secret; set a 64-char hex secret for production)');
   }
 
   if (!getConfiguredGoogleClientId()) {
@@ -90,7 +104,7 @@ export function validateStartupEnv() {
   }
 
   if (!isEmailProviderConfigured()) {
-    missingOptional.push('EMAIL_PROVIDER_API_KEY / EMAIL_FROM (Email verification & password recovery emails disabled in local mode)');
+    missingOptional.push('EMAIL_PROVIDER_API_KEY / EMAIL_FROM (email verification & password recovery emails disabled in local mode)');
   }
 
   if (missingRequired.length > 0) {

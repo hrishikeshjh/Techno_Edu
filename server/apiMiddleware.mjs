@@ -8,6 +8,7 @@ import {
   refreshSession,
   deleteSession,
   deleteAllUserSessions,
+  cleanupExpiredAuthData,
   setSessionCookie,
   clearSessionCookie,
   getUserFromToken,
@@ -32,6 +33,26 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
+function isTrustedOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // same-origin navigations, curl, server-to-server
+  try {
+    const originUrl = new URL(origin);
+    const host = req.headers.host;
+    const configured = [process.env.APP_URL, process.env.VITE_APP_URL]
+      .filter(Boolean)
+      .map((u) => { try { return new URL(u).origin; } catch { return null; } });
+    return (
+      configured.includes(originUrl.origin) ||
+      Boolean(host && originUrl.host === host) ||
+      (process.env.NODE_ENV !== 'production' &&
+        ['localhost', '127.0.0.1'].includes(originUrl.hostname))
+    );
+  } catch {
+    return false;
+  }
+}
+
 // Credentialed API: reflect only trusted origins, never '*'. Same-host and
 // the configured APP_URL are trusted; localhost is trusted outside production
 // (Vite dev/preview). Set APP_URL to the deployed frontend origin.
@@ -39,26 +60,24 @@ function applyCors(req, res) {
   const origin = req.headers.origin;
   if (!origin) return;
   res.setHeader('Vary', 'Origin');
-  let allowed = false;
-  try {
-    const originUrl = new URL(origin);
-    const host = req.headers.host;
-    const configured = [process.env.APP_URL, process.env.VITE_APP_URL]
-      .filter(Boolean)
-      .map((u) => { try { return new URL(u).origin; } catch { return null; } });
-    allowed =
-      configured.includes(originUrl.origin) ||
-      (host && originUrl.host === host) ||
-      (process.env.NODE_ENV !== 'production' &&
-        ['localhost', '127.0.0.1'].includes(originUrl.hostname));
-  } catch {
-    allowed = false;
-  }
-  if (allowed) {
+  if (isTrustedOrigin(req)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Auth-Token');
+  }
+}
+
+function applySecurityHeaders(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  // API responses are data only, never HTML documents.
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 }
 
@@ -169,6 +188,12 @@ export function createApiRequestHandler() {
   validateStartupEnv();
   const db = getDb();
   seedCuratedVideosIfEmpty(db);
+  cleanupExpiredAuthData(db);
+  const cleanupTimer = setInterval(() => {
+    try { cleanupExpiredAuthData(db); } catch (err) { console.error('Auth cleanup failed:', err.message); }
+  }, 6 * 60 * 60 * 1000);
+  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+  const exposeSessionToken = () => process.env.NODE_ENV !== 'production';
 
   const getOptionalUser = (req) => {
     const token = extractToken(req);
@@ -184,11 +209,18 @@ export function createApiRequestHandler() {
           return next();
         }
 
+        applySecurityHeaders(req, res);
         applyCors(req, res);
 
         if (req.method === 'OPTIONS') {
           res.statusCode = 204;
           return res.end();
+        }
+
+        // CSRF defence-in-depth for cookie-authenticated mutations: browsers
+        // always attach Origin on cross-site state-changing requests.
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isTrustedOrigin(req)) {
+          return sendJson(res, 403, { error: 'Request origin is not allowed.' });
         }
 
         try {
@@ -345,7 +377,7 @@ export function createApiRequestHandler() {
 
             return sendJson(res, 200, {
               success: true,
-              token,
+              ...(exposeSessionToken() ? { token } : {}),
               expiresAt,
               user,
               needsOnboarding,
@@ -422,7 +454,7 @@ export function createApiRequestHandler() {
 
             return sendJson(res, 201, {
               success: true,
-              token,
+              ...(exposeSessionToken() ? { token } : {}),
               expiresAt,
               user,
               needsOnboarding: true,
@@ -469,7 +501,7 @@ export function createApiRequestHandler() {
 
             return sendJson(res, 200, {
               success: true,
-              token,
+              ...(exposeSessionToken() ? { token } : {}),
               expiresAt,
               user,
               needsOnboarding,
@@ -492,7 +524,7 @@ export function createApiRequestHandler() {
             const user = getUserFromToken(refreshed.token);
             return sendJson(res, 200, {
               success: true,
-              token: refreshed.token,
+              ...(exposeSessionToken() ? { token: refreshed.token } : {}),
               expiresAt: refreshed.expiresAt,
               user,
             });
@@ -575,7 +607,7 @@ export function createApiRequestHandler() {
 
             return sendJson(res, 200, {
               success: true,
-              token,
+              ...(exposeSessionToken() ? { token } : {}),
               expiresAt,
               user,
               needsOnboarding: !user?.learningProfile?.onboardingCompleted,

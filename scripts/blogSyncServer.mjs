@@ -10,6 +10,7 @@ const POSTS_FILE = path.resolve(ROOT_DIR, 'public/blogs/posts.json');
 
 // ── 1. Simple .env Loader ────────────────────────────────────────────────────
 function loadEnv() {
+  if (process.env.TECHNOEDU_SKIP_ENV_FILES === '1') return;
   const envPath = path.resolve(ROOT_DIR, '.env');
   if (fs.existsSync(envPath)) {
     const lines = fs.readFileSync(envPath, 'utf-8').split('\n');
@@ -30,9 +31,10 @@ function loadEnv() {
 
 loadEnv();
 
-const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '88f615b88df00f68a1cc2fbd77fa647c';
-const ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || '4efa220ed1ed19e91681b167ef50df4b';
-const SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || '4137a43c78bd0095b81775e00ef968fdbf4165e6d3fdc8c06d68bc9a2c41f567';
+// Secrets must come from environment variables only — never hardcode them.
+const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || '';
+const ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || '';
+const SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || '';
 const BUCKET_NAME = process.env.R2_BUCKET_NAME || 'technoedu-blogs';
 const PUBLIC_URL = (process.env.R2_PUBLIC_URL || 'https://pub-3f62a1750c20425f95e67ab76e9d98ea.r2.dev').replace(/\/+$/, '');
 

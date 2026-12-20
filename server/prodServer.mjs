@@ -32,6 +32,30 @@ const MIME_TYPES = {
 const apiHandler = createApiRequestHandler();
 const port = Number(process.env.PORT) || 3000;
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com https://www.youtube.com https://s.ytimg.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "frame-src https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+  "connect-src 'self' https:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+function applyStaticSecurityHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
@@ -43,6 +67,8 @@ const server = http.createServer((req, res) => {
     });
   }
 
+  applyStaticSecurityHeaders(res);
+
   if (!fs.existsSync(distDir)) {
     res.statusCode = 500;
     res.setHeader('Content-Type', 'text/plain');
@@ -52,13 +78,26 @@ const server = http.createServer((req, res) => {
 
   const safeRelPath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
   let filePath = path.join(distDir, safeRelPath === '/' ? 'index.html' : safeRelPath);
+  if (!filePath.startsWith(distDir + path.sep) && filePath !== distDir) {
+    res.statusCode = 400;
+    res.end('Bad request');
+    return;
+  }
 
+  let isSpaFallback = false;
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     // SPA fallback to index.html
     filePath = path.join(distDir, 'index.html');
+    isSpaFallback = true;
   }
 
   const ext = path.extname(filePath).toLowerCase();
+  // Vite emits content-hashed files under /assets — safe to cache forever.
+  if (!isSpaFallback && safeRelPath.startsWith('/assets/')) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  } else {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
   res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
   fs.createReadStream(filePath).pipe(res);
 });

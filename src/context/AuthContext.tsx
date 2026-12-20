@@ -151,6 +151,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  // Production returns no token in the JSON body: the session lives only in an
+  // HttpOnly cookie. Keep a local sentinel so existing request helpers omit the
+  // Authorization header and rely on the cookie instead.
+  const applySession = (returnedToken: string | null | undefined, rememberMe = true) => {
+    if (returnedToken) {
+      persistToken(returnedToken, rememberMe);
+      setToken(returnedToken);
+    } else {
+      clearStoredAuthData();
+      setToken('cookie-session');
+    }
+  };
+
   useEffect(() => {
     fetchCurrentUser(getStoredToken());
   }, [fetchCurrentUser]);
@@ -212,8 +225,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       throw new Error(data.error || 'Invalid email or password.');
     }
-    persistToken(data.token, rememberMe);
-    setToken(data.token);
+    applySession(data.token, rememberMe);
     setUser(data.user);
     setSessionExpired(false);
     return { needsOnboarding: Boolean(data.needsOnboarding) };
@@ -239,8 +251,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    persistToken(data.token, true);
-    setToken(data.token);
+    applySession(data.token, true);
     setUser(data.user);
     setSessionExpired(false);
     return { needsOnboarding: Boolean(data.needsOnboarding ?? true) };
@@ -260,6 +271,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (data.token) {
       persistToken(data.token, true);
       setToken(data.token);
+    } else if (data.user) {
+      clearStoredAuthData();
+      setToken('cookie-session');
     }
     if (data.user) {
       setUser(data.user);
@@ -296,8 +310,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!res.ok) {
       throw new Error(data.error || 'Google authentication failed.');
     }
-    persistToken(data.token, true);
-    setToken(data.token);
+    applySession(data.token, true);
     setUser(data.user);
     setSessionExpired(false);
     return { needsOnboarding: Boolean(data.needsOnboarding) };

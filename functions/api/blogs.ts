@@ -14,9 +14,7 @@ interface Env {
   [key: string]: any;
 }
 
-const DEFAULT_ACCOUNT_ID = '88f615b88df00f68a1cc2fbd77fa647c';
-const DEFAULT_ACCESS_KEY_ID = '4efa220ed1ed19e91681b167ef50df4b';
-const DEFAULT_SECRET_ACCESS_KEY = '4137a43c78bd0095b81775e00ef968fdbf4165e6d3fdc8c06d68bc9a2c41f567';
+// Secrets must come from environment variables only — never hardcode them.
 const DEFAULT_BUCKET_NAME = 'technoedu-blogs';
 const DEFAULT_PUBLIC_URL = 'https://pub-3f62a1750c20425f95e67ab76e9d98ea.r2.dev';
 
@@ -44,9 +42,9 @@ function getR2Bucket(env: Env): any | null {
 
 function getCredentials(env: Env) {
   return {
-    accountId: env.CLOUDFLARE_ACCOUNT_ID || DEFAULT_ACCOUNT_ID,
-    accessKeyId: env.R2_ACCESS_KEY_ID || DEFAULT_ACCESS_KEY_ID,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY || DEFAULT_SECRET_ACCESS_KEY,
+    accountId: env.CLOUDFLARE_ACCOUNT_ID || '',
+    accessKeyId: env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY || '',
     bucket: env.R2_BUCKET_NAME || DEFAULT_BUCKET_NAME,
     publicUrl: (env.R2_PUBLIC_URL || DEFAULT_PUBLIC_URL).replace(/\/+$/, ''),
   };

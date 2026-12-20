@@ -1,0 +1,53 @@
+# TechnoEdu production image: Node app + local Ollama (RAG) in one container.
+# Designed for Railway / Fly.io / any Docker host with a persistent volume at /data.
+# syntax=docker/dockerfile:1
+
+# ---------- Build stage ----------
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+
+# Build tools for native modules (faiss-node fallback if no prebuilt binary matches)
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ cmake git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+# ---------- Runtime stage ----------
+FROM node:24-bookworm-slim AS runtime
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=3000 \
+    TECHNOEDU_DB_PATH=/data/technoedu.db \
+    RAG_VECTOR_STORE_PATH=/data/vectorstore \
+    RAG_LOGS_DIR=/data/logs/rag \
+    OLLAMA_MODELS=/data/ollama/models \
+    RAG_OLLAMA_BASE_URL=http://127.0.0.1:11434
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl bash \
+  && rm -rf /var/lib/apt/lists/* \
+  && curl -fsSL https://ollama.com/install.sh | sh \
+  && mkdir -p /data/ollama /data/vectorstore /data/logs/rag
+
+# App runtime files (node_modules includes typescript, needed by RAG ingest scripts)
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/public/blogs ./public/blogs
+COPY package.json package-lock.json ./
+COPY server ./server
+COPY scripts ./scripts
+COPY src ./src
+
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+VOLUME ["/data"]
+EXPOSE 3000
+
+ENTRYPOINT ["docker-entrypoint.sh"]

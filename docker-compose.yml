@@ -1,0 +1,24 @@
+# Self-hosted / VPS deployment (VPS, local production test).
+# Usage: docker compose up -d --build
+# Put production values in .env (never commit it).
+services:
+  technoedu:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      TECHNOEDU_DB_PATH: /data/technoedu.db
+      RAG_VECTOR_STORE_PATH: /data/vectorstore
+      RAG_LOGS_DIR: /data/logs/rag
+      OLLAMA_MODELS: /data/ollama/models
+      RAG_OLLAMA_BASE_URL: http://127.0.0.1:11434
+    ports:
+      - "3000:3000"
+    volumes:
+      - technoedu-data:/data
+
+volumes:
+  technoedu-data:

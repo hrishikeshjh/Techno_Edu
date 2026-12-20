@@ -10,6 +10,7 @@ import path from 'node:path';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'technoedu-auth-'));
 process.env.TECHNOEDU_DB_PATH = path.join(tmpDir, 'auth-test.db');
 process.env.TECHNOEDU_SUPPRESS_ENV_WARNINGS = '1';
+process.env.TECHNOEDU_SKIP_ENV_FILES = '1';
 process.env.NODE_ENV = 'test';
 delete process.env.GOOGLE_CLIENT_ID;
 delete process.env.VITE_GOOGLE_CLIENT_ID;
@@ -201,15 +202,87 @@ test('blog deletion is admin-only for signed-in students', async () => {
   assert.equal(del.status, 403);
 });
 
-test('refresh preserves a short remember-me-off session lifetime', async () => {
+test('refresh preserves a short remember-me-off session lifetime and rotates the token', async () => {
   const login = await call('POST', '/api/auth/login', {
     body: { email: EMAIL, password: PASSWORD, rememberMe: false },
   });
   assert.equal(login.status, 200);
+  const oldToken = login.json.token;
   const refreshed = await call('POST', '/api/auth/refresh', {
-    headers: { authorization: `Bearer ${login.json.token}` },
+    headers: { authorization: `Bearer ${oldToken}` },
   });
   assert.equal(refreshed.status, 200);
   const days = (new Date(refreshed.json.expiresAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000);
   assert.ok(days <= 1.1, `expected ~1 day, got ${days}`);
+  assert.notEqual(refreshed.json.token, oldToken, 'refresh must rotate the session token');
+
+  const old = await call('GET', '/api/auth/me', {
+    headers: { authorization: `Bearer ${oldToken}` },
+  });
+  assert.equal(old.status, 401, 'old token must stop working after refresh');
+
+  const fresh = await call('GET', '/api/auth/me', {
+    headers: { authorization: `Bearer ${refreshed.json.token}` },
+  });
+  assert.equal(fresh.status, 200);
+});
+
+test('API responses include security headers', async () => {
+  const res = await call('GET', '/api/auth/config');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
+  assert.equal(res.headers['x-frame-options'], 'DENY');
+  assert.equal(res.headers['referrer-policy'], 'no-referrer');
+  assert.match(res.headers['content-security-policy'], /frame-ancestors 'none'/);
+});
+
+test('production startup validation requires secret, email provider and APP_URL', async () => {
+  const { validateStartupEnv } = await import('../../server/env.mjs');
+  const saved = {
+    NODE_ENV: process.env.NODE_ENV,
+    AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET,
+    EMAIL_PROVIDER_API_KEY: process.env.EMAIL_PROVIDER_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+    APP_URL: process.env.APP_URL,
+    VITE_APP_URL: process.env.VITE_APP_URL,
+  };
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.AUTH_SESSION_SECRET;
+    delete process.env.EMAIL_PROVIDER_API_KEY;
+    delete process.env.EMAIL_FROM;
+    delete process.env.APP_URL;
+    delete process.env.VITE_APP_URL;
+    assert.throws(() => validateStartupEnv(), /Missing required environment variables/);
+
+    process.env.AUTH_SESSION_SECRET = 'a'.repeat(64);
+    process.env.EMAIL_PROVIDER_API_KEY = 're_test_key';
+    process.env.EMAIL_FROM = 'TechnoEdu <no-reply@example.com>';
+    process.env.APP_URL = 'https://technoedu.example.com';
+    const result = validateStartupEnv();
+    assert.equal(result.valid, true);
+    assert.equal(result.emailProviderEnabled, true);
+  } finally {
+    console.error = originalError;
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test('state-changing requests from untrusted origins are rejected (CSRF)', async () => {
+  const evil = await call('POST', '/api/auth/login', {
+    body: { email: EMAIL, password: PASSWORD },
+    headers: { origin: 'https://evil.example.com' },
+  });
+  assert.equal(evil.status, 403);
+
+  const sameOrigin = await call('POST', '/api/auth/login', {
+    body: { email: EMAIL, password: PASSWORD },
+    headers: { origin: 'http://localhost:3000' },
+  });
+  assert.equal(sameOrigin.status, 200);
 });
