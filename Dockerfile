@@ -30,7 +30,7 @@ ENV NODE_ENV=production \
     RAG_OLLAMA_BASE_URL=http://127.0.0.1:11434
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates curl bash \
+  && apt-get install -y --no-install-recommends ca-certificates curl bash zstd \
   && rm -rf /var/lib/apt/lists/* \
   && curl -fsSL https://ollama.com/install.sh | sh \
   && mkdir -p /data/ollama /data/vectorstore /data/logs/rag
