@@ -30,6 +30,8 @@ import {
   Sparkles,
   History,
 } from 'lucide-react';
+import { ProgressRing } from '../components/roadmap/ProgressRing';
+import { formatDurationSeconds } from '../lib/roadmapApi';
 import { useRagStore } from '../store/ragStore';
 
 export const DashboardPage: React.FC = () => {
@@ -214,11 +216,11 @@ export const DashboardPage: React.FC = () => {
 
             <div className="shrink-0 flex flex-wrap sm:flex-col gap-2.5">
               <Link
-                to={`/courses/${data.activeCourse.slug}/lectures`}
+                to={`/roadmap/${data.activeCourse.slug}`}
                 className="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-darkred text-white text-xs font-bold flex items-center justify-center gap-2 shadow-red-glow hover:-translate-y-0.5 transition-all"
               >
                 <PlayCircle className="w-4 h-4" />
-                <span>Lecture Ladder</span>
+                <span>Video Roadmap</span>
               </Link>
 
               <Link
@@ -271,7 +273,43 @@ export const DashboardPage: React.FC = () => {
                 </Link>
               </div>
 
-              {data.continueLearning ? (
+              {data.roadmapSummary?.nextVideo ? (
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#15171C] border border-slate-200 dark:border-[#252932] mb-4">
+                  <div className="flex items-start gap-3.5">
+                    <img
+                      src={data.roadmapSummary.nextVideo.thumbnail}
+                      alt={data.roadmapSummary.nextVideo.title}
+                      className="w-24 h-14 rounded-xl object-cover shrink-0 bg-slate-900"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                        Next Lecture · {data.roadmapSummary.nextNode?.title || data.activeCourse.name}
+                      </span>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-[#F8FAFC] mt-1 line-clamp-1">
+                        {data.roadmapSummary.nextVideo.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 dark:text-[#A7AFBD] mt-0.5">
+                        {data.roadmapSummary.nextVideo.channel} · {data.roadmapSummary.overallCompletionPercent}% Roadmap Complete
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 mt-3">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span>
+                        {data.roadmapSummary.completedVideos}/{data.roadmapSummary.totalVideos} lectures · {data.roadmapSummary.remainingHours}h left
+                      </span>
+                      <span>{data.roadmapSummary.overallCompletionPercent}%</span>
+                    </div>
+                    <div className="w-full bg-slate-200 dark:bg-[#252932] h-2 rounded-full overflow-hidden">
+                      <div
+                        className="bg-blue-500 h-full rounded-full transition-all duration-500"
+                        style={{ width: `${Math.max(data.roadmapSummary.overallCompletionPercent || 0, 4)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : data.continueLearning ? (
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#15171C] border border-slate-200 dark:border-[#252932] mb-4">
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div>
@@ -315,17 +353,23 @@ export const DashboardPage: React.FC = () => {
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#252932]">
               <Link
-                to={`/courses/${data.activeCourse.slug}/subjects`}
+                to={
+                  data.roadmapSummary?.nextVideo
+                    ? `/watch/${encodeURIComponent(data.roadmapSummary.nextVideo.videoId)}?examId=${encodeURIComponent(
+                        data.activeCourse.id
+                      )}&nodeId=${encodeURIComponent(data.roadmapSummary.nextNode?.id || '')}`
+                    : `/courses/${data.activeCourse.slug}/subjects`
+                }
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-darkred text-white text-xs font-bold transition-all shadow-xs"
               >
-                <span>Resume Study Queue</span>
+                <span>{data.roadmapSummary?.nextVideo ? 'Watch Next Lecture' : 'Resume Study Queue'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
-                to={`/courses/${data.activeCourse.slug}/pyq`}
+                to={`/roadmap/${data.activeCourse.slug}`}
                 className="text-xs font-semibold text-slate-600 dark:text-[#A7AFBD] hover:text-brand-red transition-colors"
               >
-                Solve PYQs →
+                Open Roadmap →
               </Link>
             </div>
           </div>
@@ -565,6 +609,75 @@ export const DashboardPage: React.FC = () => {
             </div>
           );
         })()}
+
+        {/* =====================================================================
+            3C. VIDEO ROADMAP WIDGET & RECOMMENDED LECTURES
+           ===================================================================== */}
+        {data.roadmapSummary && (
+          <div className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-6 shadow-sm space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <ProgressRing
+                  percent={data.roadmapSummary.overallCompletionPercent}
+                  size={56}
+                  strokeWidth={5}
+                  completed={data.roadmapSummary.overallCompletionPercent >= 100}
+                  label="Course video roadmap progress"
+                />
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-[#F8FAFC]">
+                    {data.activeCourse.name} Video Lecture Roadmap
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-[#A7AFBD]">
+                    {data.roadmapSummary.completedNodes}/{data.roadmapSummary.totalNodes} modules ·{' '}
+                    {data.roadmapSummary.completedVideos}/{data.roadmapSummary.totalVideos} lectures ·{' '}
+                    {data.roadmapSummary.remainingHours}h remaining
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                to={`/roadmap/${encodeURIComponent(data.activeCourse.id)}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold shrink-0 transition-colors"
+              >
+                <PlayCircle className="w-4 h-4" />
+                <span>Open Full Roadmap</span>
+              </Link>
+            </div>
+
+            {data.roadmapSummary.recommendedVideos && data.roadmapSummary.recommendedVideos.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-[#252932]">
+                {data.roadmapSummary.recommendedVideos.slice(0, 4).map((vid: any) => (
+                  <Link
+                    key={vid.id}
+                    to={`/watch/${encodeURIComponent(vid.id)}?examId=${encodeURIComponent(data.activeCourse.id)}`}
+                    className="group p-3 rounded-2xl border border-slate-200/80 dark:border-[#252932] bg-slate-50/60 dark:bg-[#15171C] hover:border-blue-500 transition-all flex flex-col justify-between gap-2"
+                  >
+                    <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-900">
+                      <img
+                        src={vid.thumbnailUrl}
+                        alt={vid.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-bold">
+                        {vid.durationFormatted || formatDurationSeconds(vid.durationSeconds)}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-[#F8FAFC] line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                        {vid.title}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-[#7F8795] mt-0.5 truncate">
+                        {vid.channelTitle}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* =====================================================================
             4. RECOMMENDED FOR YOU (Strictly Isolated to Active Course)

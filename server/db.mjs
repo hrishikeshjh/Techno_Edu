@@ -458,6 +458,76 @@ export function initDatabase(db) {
     CREATE INDEX IF NOT EXISTS idx_rag_results_user ON rag_mock_results(user_id, submitted_at DESC);
   `);
 
+  // 23. YouTube Lecture Videos Catalog
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS youtube_videos (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT,
+      thumbnail_url TEXT NOT NULL,
+      channel_title TEXT,
+      channel_id TEXT,
+      duration_seconds INTEGER DEFAULT 0,
+      view_count INTEGER DEFAULT 0,
+      like_count INTEGER DEFAULT 0,
+      published_at DATETIME,
+      topic_tags TEXT DEFAULT '[]',
+      exam_ids TEXT DEFAULT '[]',
+      subject_ids TEXT DEFAULT '[]',
+      topic_ids TEXT DEFAULT '[]',
+      roadmap_node_ids TEXT DEFAULT '[]',
+      quality_score REAL DEFAULT 0.5,
+      is_lecture BOOLEAN DEFAULT 1,
+      language TEXT DEFAULT 'en',
+      caption_available BOOLEAN DEFAULT 1,
+      transcript_text TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_yt_exam ON youtube_videos(exam_ids);
+    CREATE INDEX IF NOT EXISTS idx_yt_subject ON youtube_videos(subject_ids);
+    CREATE INDEX IF NOT EXISTS idx_yt_topic ON youtube_videos(topic_ids);
+    CREATE INDEX IF NOT EXISTS idx_yt_roadmap ON youtube_videos(roadmap_node_ids);
+    CREATE INDEX IF NOT EXISTS idx_yt_quality ON youtube_videos(quality_score DESC);
+  `);
+
+  // 24. User Video Progress (Watch time & completion per video)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_video_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      video_id TEXT NOT NULL,
+      roadmap_node_id TEXT NOT NULL,
+      watch_time_seconds INTEGER DEFAULT 0,
+      completed BOOLEAN DEFAULT 0,
+      last_position_seconds INTEGER DEFAULT 0,
+      last_watched_at DATETIME,
+      completed_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, video_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_uvp_user ON user_video_progress(user_id);
+    CREATE INDEX IF NOT EXISTS idx_uvp_video ON user_video_progress(video_id);
+  `);
+
+  // 25. User Roadmap Progress (Node completion & admin manual unlock overrides)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_roadmap_progress (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      roadmap_id TEXT NOT NULL,
+      node_id TEXT NOT NULL,
+      completion_percent REAL DEFAULT 0,
+      completed BOOLEAN DEFAULT 0,
+      manual_unlocked BOOLEAN DEFAULT 0,
+      completed_at DATETIME,
+      last_accessed_at DATETIME,
+      UNIQUE(user_id, node_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_urp_user ON user_roadmap_progress(user_id);
+    CREATE INDEX IF NOT EXISTS idx_urp_roadmap ON user_roadmap_progress(roadmap_id);
+  `);
+
   seedInitialData(db);
 }
 

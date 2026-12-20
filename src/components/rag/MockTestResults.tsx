@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Flag,
   HelpCircle,
   Loader2,
+  PlayCircle,
   RotateCcw,
   XCircle,
 } from 'lucide-react';
@@ -342,6 +343,22 @@ export const MockTestResults: React.FC<MockTestResultsProps> = ({ results }) => 
                     <p className="text-slate-600 dark:text-[#A7AFBD] leading-relaxed">
                       {q.explanation}
                     </p>
+                  </div>
+                )}
+
+                {!qr.isCorrect && (
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <Link
+                      to={`/roadmap/${encodeURIComponent(
+                        results.courseId || q.metadata?.courseId || 'ugc-net'
+                      )}?q=${encodeURIComponent(
+                        q.metadata?.topicName || q.metadata?.subjectName || q.question.slice(0, 48)
+                      )}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 text-xs font-bold hover:bg-blue-100/80 transition-colors"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Watch Video Lecture on This Concept</span>
+                    </Link>
                   </div>
                 )}
 

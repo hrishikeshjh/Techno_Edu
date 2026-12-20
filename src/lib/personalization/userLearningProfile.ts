@@ -95,6 +95,19 @@ export interface DashboardData {
   }[];
   continueLearning: any | null;
   recommendations: LearningResource[];
+  roadmapSummary?: {
+    examId: string;
+    courseName: string;
+    overallCompletionPercent: number;
+    completedNodes: number;
+    totalNodes: number;
+    completedVideos: number;
+    totalVideos: number;
+    remainingHours: number;
+    nextVideo: any | null;
+    nextNode: { id: string; title: string; order: number; completionPercent: number } | null;
+    recommendedVideos: any[];
+  } | null;
   planner: {
     today: string;
     tasks: {

@@ -33,6 +33,8 @@ const ExamDetailPage = lazy(() => import('./pages/ExamDetailPage').then((m) => (
 const UgcNetHubPage = lazy(() => import('./pages/UgcNetHubPage').then((m) => ({ default: m.UgcNetHubPage })));
 const StudyMaterialPage = lazy(() => import('./pages/StudyMaterialPage').then((m) => ({ default: m.StudyMaterialPage })));
 const LecturesRoadmapPage = lazy(() => import('./pages/LecturesRoadmapPage').then((m) => ({ default: m.LecturesRoadmapPage })));
+const RoadmapPage = lazy(() => import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage })));
+const WatchPage = lazy(() => import('./pages/WatchPage').then((m) => ({ default: m.WatchPage })));
 const MockTestGeneratorPage = lazy(() => import('./pages/MockTestGeneratorPage').then((m) => ({ default: m.MockTestGeneratorPage })));
 const MockTestPage = lazy(() => import('./pages/MockTestPage').then((m) => ({ default: m.MockTestPage })));
 const MockTestResultsPage = lazy(() => import('./pages/MockTestResultsPage').then((m) => ({ default: m.MockTestResultsPage })));
@@ -143,9 +145,13 @@ const AppShell: React.FC = () => {
               <Route path="/courses/:slug/resources" element={<ProtectedRoute><CourseHubPage /></ProtectedRoute>} />
               <Route path="/courses/:slug/pyq" element={<ProtectedRoute><CourseHubPage /></ProtectedRoute>} />
               <Route path="/courses/:slug/mock-tests" element={<ProtectedRoute><CourseHubPage /></ProtectedRoute>} />
+              <Route path="/courses/:slug/video-lectures" element={<ProtectedRoute><CourseHubPage /></ProtectedRoute>} />
               <Route path="/courses/:slug/lectures" element={<ProtectedRoute><LecturesRoadmapPage /></ProtectedRoute>} />
               <Route path="/lectures" element={<ProtectedRoute><LecturesRoadmapPage /></ProtectedRoute>} />
-              <Route path="/roadmap" element={<ProtectedRoute><LecturesRoadmapPage /></ProtectedRoute>} />
+              <Route path="/roadmap" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
+              <Route path="/roadmap/:examId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
+              <Route path="/roadmap/:examId/node/:nodeId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
+              <Route path="/watch/:videoId" element={<ProtectedRoute><WatchPage /></ProtectedRoute>} />
 
               {/* Protected Educational Directories & Resources */}
               <Route path="/exams" element={<ProtectedRoute><ExamExplorerPage /></ProtectedRoute>} />

@@ -21,6 +21,9 @@ import {
 } from './env.mjs';
 import { getLocalPosts, addOrUpdatePost, removePost } from '../scripts/blogSyncServer.mjs';
 import { handleRagRoutes } from './rag/routes.mjs';
+import { handleRoadmapRoutes } from './api/roadmap.mjs';
+import { getEnrichedRoadmap, getNextUnlockedVideo, searchRoadmapVideos } from './services/roadmap.mjs';
+import { seedCuratedVideosIfEmpty } from './services/youtube.mjs';
 
 function sendJson(res, statusCode, data) {
   res.statusCode = statusCode;
@@ -165,6 +168,12 @@ async function sendTransactionalEmail({ to, subject, html, text }) {
 export function createApiRequestHandler() {
   validateStartupEnv();
   const db = getDb();
+  seedCuratedVideosIfEmpty(db);
+
+  const getOptionalUser = (req) => {
+    const token = extractToken(req);
+    return token ? getUserFromToken(token) : null;
+  };
 
   return async (req, res, next) => {
         const urlObj = new URL(req.url, 'http://localhost');
@@ -1214,6 +1223,34 @@ export function createApiRequestHandler() {
               WHERE user_id = ? AND course_id = ?
             `).get(user.id, activeCourseId)?.cnt || 0;
 
+            // Roadmap & Video Learning summary for active course
+            let roadmapSummary = null;
+            try {
+              const roadmap = getEnrichedRoadmap(db, activeCourseId, user);
+              if (roadmap) {
+                const nextInfo = getNextUnlockedVideo(db, activeCourseId, user);
+                const recommendedVideos = searchRoadmapVideos(db, {
+                  examId: activeCourseId,
+                  limit: 4,
+                });
+                roadmapSummary = {
+                  examId: roadmap.examId,
+                  courseName: roadmap.courseName,
+                  overallCompletionPercent: roadmap.overallCompletionPercent,
+                  completedNodes: roadmap.completedNodes,
+                  totalNodes: roadmap.totalNodes,
+                  completedVideos: roadmap.completedVideos,
+                  totalVideos: roadmap.totalVideos,
+                  remainingHours: roadmap.remainingHours,
+                  nextVideo: nextInfo?.video || null,
+                  nextNode: nextInfo?.node || null,
+                  recommendedVideos,
+                };
+              }
+            } catch {
+              roadmapSummary = null;
+            }
+
             return sendJson(res, 200, {
               success: true,
               user: {
@@ -1228,6 +1265,7 @@ export function createApiRequestHandler() {
               subjects,
               continueLearning: continueLearningRow || null,
               recommendations,
+              roadmapSummary,
               planner: {
                 today,
                 tasks,
@@ -1688,7 +1726,25 @@ export function createApiRequestHandler() {
           }
 
           // ───────────────────────────────────────────────────────────────────
-          // 11. Local RAG Infrastructure: /api/rag/*
+          // 11. YouTube Lecture Roadmap: /api/roadmap/*
+          // ───────────────────────────────────────────────────────────────────
+          if (pathname.startsWith('/api/roadmap')) {
+            const handled = await handleRoadmapRoutes({
+              req,
+              res,
+              pathname,
+              urlObj,
+              db,
+              sendJson,
+              parseJsonBody,
+              requireAuth,
+              getOptionalUser,
+            });
+            if (handled) return;
+          }
+
+          // ───────────────────────────────────────────────────────────────────
+          // 12. Local RAG Infrastructure: /api/rag/*
           // ───────────────────────────────────────────────────────────────────
           if (pathname.startsWith('/api/rag')) {
             const handled = await handleRagRoutes({

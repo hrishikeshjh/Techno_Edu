@@ -6,6 +6,9 @@ import { Breadcrumb } from '../components/common/Breadcrumb';
 import { CourseSwitcher } from '../components/common/CourseSwitcher';
 import { CourseHubSkeleton } from '../components/common/PageSkeletons';
 import { ModalContainer, SlidingTabs } from '../components/common/InteractiveUI';
+import { fetchExamRoadmap } from '../lib/roadmapApi';
+import type { ExamRoadmapTree } from '../types/roadmap';
+import { VideoCard } from '../components/roadmap/VideoCard';
 import {
   BookOpen,
   ArrowLeft,
@@ -181,6 +184,7 @@ export const CourseHubPage: React.FC = () => {
 
   const [courseData, setCourseData] = useState<any | null>(null);
   const [resources, setResources] = useState<any[]>([]);
+  const [courseRoadmap, setCourseRoadmap] = useState<ExamRoadmapTree | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'pdf' | 'notes' | 'pyq' | 'mock'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -198,6 +202,7 @@ export const CourseHubPage: React.FC = () => {
   const isSyllabusView = location.pathname.includes('/subjects');
   const isPyqView = location.pathname.includes('/pyq');
   const isMockView = location.pathname.includes('/mock-tests');
+  const isVideoLecturesView = location.pathname.includes('/video-lectures');
   const isResourcesView = location.pathname.includes('/resources');
 
   const isEnrolledInThisCourse = enrollments.some((e) => e.courseId === activeSlug);
@@ -234,6 +239,15 @@ export const CourseHubPage: React.FC = () => {
           const rData = await resRes.json();
           setResources(rData.resources || []);
         }
+
+        if (isVideoLecturesView) {
+          try {
+            const rm = await fetchExamRoadmap(activeSlug);
+            setCourseRoadmap(rm);
+          } catch {
+            setCourseRoadmap(null);
+          }
+        }
       } catch (err) {
         console.error('Error fetching course data:', err);
       } finally {
@@ -242,7 +256,7 @@ export const CourseHubPage: React.FC = () => {
     };
 
     fetchCourseAndResources();
-  }, [activeSlug, isPyqView, isMockView, activeTab, searchQuery, token]);
+  }, [activeSlug, isPyqView, isMockView, isVideoLecturesView, activeTab, searchQuery, token]);
 
   const handleEnrollAndActivate = async () => {
     if (!isAuthenticated) {
@@ -408,6 +422,8 @@ export const CourseHubPage: React.FC = () => {
                   ? 'pyq'
                   : isMockView
                   ? 'mock-tests'
+                  : isVideoLecturesView
+                  ? 'video-lectures'
                   : 'overview'
               }
               onChange={(tabId) => {
@@ -417,17 +433,18 @@ export const CourseHubPage: React.FC = () => {
               items={[
                 { id: 'overview', label: 'Overview & Resources' },
                 { id: 'subjects', label: 'Complete Syllabus & Units' },
+                { id: 'video-lectures', label: 'Video Lectures' },
                 { id: 'pyq', label: 'Previous Year Questions (PYQs)' },
                 { id: 'mock-tests', label: 'CBT Mock Tests' },
               ]}
             />
 
             <Link
-              to={`/courses/${activeSlug}/lectures`}
+              to={`/roadmap/${activeSlug}`}
               className="btn-interactive px-3.5 py-2 rounded-xl text-xs font-bold text-brand-red bg-red-50/70 dark:bg-brand-red/10 hover:bg-red-100/70 flex items-center gap-1.5"
             >
               <PlayCircle className="w-3.5 h-3.5" />
-              <span>Lectures &amp; Ladder</span>
+              <span>Video Roadmap</span>
             </Link>
           </div>
         </div>
@@ -577,9 +594,87 @@ export const CourseHubPage: React.FC = () => {
         )}
 
         {/* =====================================================================
+            VIEW 2B: VIDEO LECTURES TAB (Pre-filtered by Course)
+           ===================================================================== */}
+        {isVideoLecturesView && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-[#F8FAFC]">
+                  {courseConfig?.name || activeSlug} Curated Video Lectures
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-[#A7AFBD]">
+                  Sequential Coursera-style lectures mapped directly to {courseConfig?.shortCode || activeSlug} modules
+                </p>
+              </div>
+              <Link
+                to={`/roadmap/${encodeURIComponent(activeSlug)}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-red text-white text-xs font-bold self-start"
+              >
+                <PlayCircle className="w-4 h-4" />
+                <span>Open Interactive Roadmap</span>
+              </Link>
+            </div>
+
+            {courseRoadmap ? (
+              <div className="space-y-6">
+                {courseRoadmap.nodes.map((node) => (
+                  <div
+                    key={node.id}
+                    className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-5 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-brand-red">
+                          Module {node.order} · {node.completionPercent}% Complete
+                        </span>
+                        <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-[#F8FAFC]">
+                          {node.title}
+                        </h3>
+                      </div>
+                      <Link
+                        to={`/roadmap/${encodeURIComponent(activeSlug)}/node/${encodeURIComponent(node.id)}`}
+                        className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0"
+                      >
+                        View Module →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {node.videos.slice(0, 3).map((vid) => (
+                        <VideoCard
+                          key={vid.videoId}
+                          video={vid}
+                          examId={activeSlug}
+                          nodeId={node.id}
+                          onSelect={(selected) => {
+                            if (!selected.locked) {
+                              navigate(
+                                `/watch/${encodeURIComponent(selected.videoId)}?examId=${encodeURIComponent(
+                                  activeSlug
+                                )}&nodeId=${encodeURIComponent(node.id)}`
+                              );
+                            }
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-8 text-center">
+                <p className="text-xs text-slate-500">
+                  Explore the full video roadmap for this course.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* =====================================================================
             VIEW 3: DEFAULT OVERVIEW & LEARNING RESOURCES
            ===================================================================== */}
-        {(!isSyllabusView && !isMockView) && (
+        {(!isSyllabusView && !isMockView && !isVideoLecturesView) && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
