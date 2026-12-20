@@ -47,7 +47,8 @@ COPY src ./src
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-VOLUME ["/data"]
+# Persistent state is provided by a platform volume mounted at /data
+# (Railway volumes / Docker -v technoedu-data:/data), not a Dockerfile VOLUME.
 EXPOSE 3000
 
 ENTRYPOINT ["docker-entrypoint.sh"]
