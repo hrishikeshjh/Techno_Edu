@@ -1,5 +1,14 @@
-# TechnoEdu production image: Node app + local Ollama (RAG) in one container.
-# Designed for Railway / Fly.io / any Docker host with a persistent volume at /data.
+# TechnoEdu production image.
+#
+# By default the image only contains the Node app. RAG can use an external
+# OpenAI-compatible provider (Gemini, Groq, OpenRouter, ...) configured with
+# RAG_OPENAI_BASE_URL / RAG_OPENAI_API_KEY, which keeps the container small
+# enough for 1 GB hosts.
+#
+# For self-hosting with a local Ollama, build with:
+#   docker build --build-arg INSTALL_OLLAMA=true -t technoedu .
+# or use docker-compose.yml (which passes that build arg).
+#
 # syntax=docker/dockerfile:1
 
 # ---------- Build stage ----------
@@ -21,6 +30,9 @@ RUN npm run build
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 
+# Set to "true" to bundle Ollama for fully local RAG.
+ARG INSTALL_OLLAMA=false
+
 ENV NODE_ENV=production \
     PORT=3000 \
     TECHNOEDU_DB_PATH=/data/technoedu.db \
@@ -32,7 +44,7 @@ ENV NODE_ENV=production \
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl bash zstd \
   && rm -rf /var/lib/apt/lists/* \
-  && curl -fsSL https://ollama.com/install.sh | sh \
+  && if [ "$INSTALL_OLLAMA" = "true" ]; then curl -fsSL https://ollama.com/install.sh | sh; fi \
   && mkdir -p /data/ollama /data/vectorstore /data/logs/rag
 
 # App runtime files (node_modules includes typescript, needed by RAG ingest scripts)

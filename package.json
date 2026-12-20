@@ -13,6 +13,7 @@
     "start": "node server/prodServer.mjs",
     "test": "vitest run",
     "test:rag": "node --test tests/rag/*.test.mjs",
+    "test:rag:providers": "node --test tests/rag/providers.test.mjs",
     "rag:ingest": "node server/scripts/rag/full-ingest.mjs",
     "rag:ingest:pdfs": "node server/scripts/rag/ingest-pdfs.mjs",
     "rag:ingest:materials": "node server/scripts/rag/ingest-study-materials.mjs",

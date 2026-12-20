@@ -3,7 +3,10 @@
 # Put production values in .env (never commit it).
 services:
   technoedu:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_OLLAMA: "true"
     restart: unless-stopped
     env_file:
       - .env

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.mjs';
 import { getOllamaPool } from './cache.mjs';
 import { getRagConfig } from './config.mjs';
-import { getOllamaClient } from './embeddings.mjs';
+import { streamChat } from './embeddings.mjs';
 import {
   checkDiversity,
   generateQuestionsBatch,
@@ -273,17 +273,19 @@ export async function* streamGenerateQuestionsEvents(rawParams, deps = {}) {
         options: { temperature: 0.1 },
       });
     }
-    const client = getOllamaClient(config.ollamaBaseUrl);
-    return client.chat({
-      model: config.llmModel,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      format: 'json',
-      stream: true,
-      options: { temperature: 0.1 },
-    });
+    return streamChat(
+      {
+        model: config.llmModel,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        format: 'json',
+        stream: true,
+        options: { temperature: 0.1 },
+      },
+      { baseUrl: config.ollamaBaseUrl, signal }
+    );
   }, { signal });
 
   for await (const part of streamIterator) {

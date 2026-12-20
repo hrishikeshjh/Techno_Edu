@@ -56,10 +56,32 @@ export function getRagConfig() {
 
   const llmModel = (process.env.RAG_LLM_MODEL || 'llama3.2:3b').trim();
 
+  // Optional OpenAI-compatible provider (Gemini, Groq, OpenRouter, vLLM, ...).
+  // When configured, chat and/or embeddings are sent to that API instead of
+  // the local Ollama instance. This keeps the app usable on small hosts where
+  // a local LLM does not fit (e.g. a 1 GB container).
+  const sharedApiBaseUrl = (process.env.RAG_OPENAI_BASE_URL || '').trim().replace(/\/+$/, '');
+  const sharedApiKey = (process.env.RAG_OPENAI_API_KEY || '').trim();
+  const llmApiBaseUrl = (process.env.RAG_LLM_API_BASE_URL || sharedApiBaseUrl).trim().replace(/\/+$/, '');
+  const llmApiKey = (process.env.RAG_LLM_API_KEY || sharedApiKey).trim();
+  const embeddingApiBaseUrl = (process.env.RAG_EMBEDDING_API_BASE_URL || sharedApiBaseUrl)
+    .trim()
+    .replace(/\/+$/, '');
+  const embeddingApiKey = (process.env.RAG_EMBEDDING_API_KEY || sharedApiKey).trim();
+
   return {
     embeddingModel: (process.env.RAG_EMBEDDING_MODEL || 'nomic-embed-text').trim(),
     llmModel,
     rerankModel: (process.env.RAG_RERANK_MODEL || llmModel).trim(),
+    llmApiBaseUrl,
+    llmApiKey,
+    llmApiModel: (process.env.RAG_LLM_API_MODEL || '').trim() || llmModel,
+    embeddingApiBaseUrl,
+    embeddingApiKey,
+    embeddingApiModel: (process.env.RAG_EMBEDDING_API_MODEL || '').trim() || null,
+    embeddingApiBatchSize: parsePositiveInt(process.env.RAG_EMBEDDING_API_BATCH_SIZE, 32),
+    useExternalLlm: Boolean(llmApiBaseUrl && llmApiKey),
+    useExternalEmbeddings: Boolean(embeddingApiBaseUrl && embeddingApiKey),
     chunkSize,
     chunkOverlap,
     topK: parsePositiveInt(process.env.RAG_TOP_K, 5),
@@ -77,5 +99,17 @@ export function getRagConfig() {
     maxConcurrent: parsePositiveInt(process.env.RAG_MAX_CONCURRENT, 3),
     streamGeneration: parseBoolean(process.env.RAG_STREAM_GENERATION, true),
     selfConsistency: parseBoolean(process.env.RAG_SELF_CONSISTENCY, false),
+  };
+}
+
+/**
+ * Returns the RAG configuration without provider secrets, safe to send to clients.
+ */
+export function getPublicRagConfig() {
+  const { llmApiKey, embeddingApiKey, ...safeConfig } = getRagConfig();
+  return {
+    ...safeConfig,
+    llmApiKey: llmApiKey ? '[configured]' : null,
+    embeddingApiKey: embeddingApiKey ? '[configured]' : null,
   };
 }

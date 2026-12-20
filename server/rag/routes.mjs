@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { getAllCacheStats } from './cache.mjs';
-import { getRagConfig } from './config.mjs';
+import { getPublicRagConfig } from './config.mjs';
 import { checkOllamaHealth } from './embeddings.mjs';
 import {
   generateQuestionsAdvanced,
@@ -245,7 +245,7 @@ export async function handleRagRoutes({
 
     sendJson(res, 200, {
       success: true,
-      config: getRagConfig(),
+      config: getPublicRagConfig(),
       ollama,
       vectorStore: stats,
       cache: getAllCacheStats(),
