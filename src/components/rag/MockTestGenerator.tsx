@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import {
   Check,
   Clock,
   Layers,
+  Lock,
   Play,
+  ShieldCheck,
   Sliders,
   Sparkles,
   Trash2,
@@ -19,7 +20,6 @@ import type {
   QuestionType,
 } from '../../types/rag';
 import { GenerationProgress } from './GenerationProgress';
-import { QuestionPreview } from './QuestionPreview';
 import { TopicSelector } from './TopicSelector';
 
 interface MockTestGeneratorProps {
@@ -110,11 +110,8 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
     generationError,
     generationWarning,
     generatedQuestions,
-    currentTestId,
     startGeneration,
     cancelGeneration,
-    updateQuestion,
-    deleteQuestion,
     clearGeneratedQuestions,
     createTestFromGenerated,
   } = useRagStore();
@@ -148,11 +145,23 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
     setCreateError(null);
     setIsCreatingTest(true);
     try {
+      // Request fullscreen directly within the click user-gesture so browsers allow it.
+      if (
+        typeof document !== 'undefined' &&
+        !document.fullscreenElement &&
+        typeof document.documentElement.requestFullscreen === 'function'
+      ) {
+        document.documentElement.requestFullscreen().catch(() => {
+          // If blocked or unsupported, MockTestRunner displays a fullscreen gate.
+        });
+      }
+
       const test = await createTestFromGenerated({
         courseId,
         title: testTitle.trim() || undefined,
         durationMinutes,
       });
+      clearGeneratedQuestions();
       navigate(`/mock-test/${test.id}`);
     } catch (err: any) {
       setCreateError(err?.message || 'Unable to save mock test.');
@@ -376,15 +385,22 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
           onRetry={() => handleGenerate()}
         />
 
-        {/* Create Test Bar when questions exist */}
-        {generatedQuestions.length > 0 && (
-          <div className="rounded-2xl border border-slate-200 dark:border-[#252932] bg-white dark:bg-[#111318] p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-brand-red" aria-hidden="true" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F8FAFC]">
-                  Ready to Launch ({generatedQuestions.length} Questions)
-                </h3>
+        {/* Proctored Blind Test Launch Card (Answers Hidden) */}
+        {generatedQuestions.length > 0 ? (
+          <div className="rounded-3xl border border-slate-200 dark:border-[#252932] bg-white dark:bg-[#111318] p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100 dark:border-[#252932]">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F8FAFC]">
+                    Proctored CBT Test Ready ({generatedQuestions.length} Questions)
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-[#A7AFBD] mt-0.5">
+                    Questions and answers are sealed until you submit the test.
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -392,18 +408,78 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
                 className="no-min-touch inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear All</span>
+                <span>Discard</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            {/* Sealed Blueprint Summary */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#15171C] border border-slate-100 dark:border-[#252932]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Questions</div>
+                <div className="text-lg font-extrabold text-slate-900 dark:text-[#F8FAFC] mt-0.5">
+                  {generatedQuestions.length}
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#15171C] border border-slate-100 dark:border-[#252932]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Difficulty</div>
+                <div className="text-sm font-bold text-slate-900 dark:text-[#F8FAFC] capitalize mt-1">
+                  {difficulty}
+                </div>
+              </div>
+              <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-slate-50 dark:bg-[#15171C] border border-slate-100 dark:border-[#252932]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Answer Key</div>
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Hidden &amp; Locked</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Sealed Question Slots (metadata only, no prompt/answer leaks) */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <Layers className="w-3.5 h-3.5" />
+                <span>Sealed Question Paper Blueprint</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 max-h-40 overflow-y-auto pr-1">
+                {generatedQuestions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="p-2 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50/70 dark:bg-[#15171C] text-center"
+                  >
+                    <div className="text-[11px] font-extrabold text-slate-800 dark:text-[#F8FAFC]">
+                      Q{idx + 1}
+                    </div>
+                    <div className="text-[10px] uppercase font-semibold text-slate-400 truncate">
+                      {q.type} • {q.difficulty}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Proctoring Rules Notice */}
+            <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/40 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span>Proctored CBT Rules</span>
+              </div>
+              <ul className="list-disc pl-5 space-y-0.5 text-[11px] leading-relaxed">
+                <li>The exam opens automatically in <strong>fullscreen CBT mode</strong>.</li>
+                <li>Tab switching, leaving the window, exiting fullscreen, copying/pasting text, right-click, or DevTools shortcuts trigger a strike.</li>
+                <li>You get <strong>3 chances</strong> — the 3rd violation <strong>auto-submits</strong> your test immediately.</li>
+              </ul>
+            </div>
+
+            {/* Title, Duration & Launch */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
               <input
                 type="text"
                 value={testTitle}
                 onChange={(e) => setTestTitle(e.target.value)}
                 placeholder="Optional custom test title..."
                 aria-label="Test title"
-                className="sm:col-span-6 h-10 px-3 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#0E1015] text-xs text-slate-900 dark:text-[#F8FAFC]"
+                className="sm:col-span-5 h-11 px-3 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#0E1015] text-xs text-slate-900 dark:text-[#F8FAFC]"
               />
               <div className="sm:col-span-3 relative">
                 <Clock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -414,41 +490,23 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value) || 30)}
                   aria-label="Duration in minutes"
-                  className="w-full h-10 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#0E1015] text-xs text-slate-900 dark:text-[#F8FAFC]"
+                  className="w-full h-11 pl-8 pr-3 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#0E1015] text-xs text-slate-900 dark:text-[#F8FAFC]"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleCreateTest}
                 disabled={isCreatingTest || isGenerating}
-                className="sm:col-span-3 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                className="sm:col-span-4 h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 shadow-sm"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isCreatingTest ? 'Saving...' : 'Create Test'}</span>
+                <span>{isCreatingTest ? 'Launching...' : 'Start Proctored Test'}</span>
               </button>
             </div>
 
             {createError && (
               <p className="text-xs text-rose-600 dark:text-rose-400">{createError}</p>
             )}
-          </div>
-        )}
-
-        {/* Questions List */}
-        {generatedQuestions.length > 0 ? (
-          <div className="space-y-4">
-            <AnimatePresence initial={false}>
-              {generatedQuestions.map((q, idx) => (
-                <QuestionPreview
-                  key={q.id}
-                  question={q}
-                  index={idx}
-                  testId={currentTestId}
-                  onUpdate={updateQuestion}
-                  onDelete={deleteQuestion}
-                />
-              ))}
-            </AnimatePresence>
           </div>
         ) : (
           !isGenerating && (
@@ -457,10 +515,10 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
                 <Sparkles className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F8FAFC]">
-                AI Mock Test Preview Canvas
+                Proctored CBT Test Builder
               </h3>
               <p className="text-xs text-slate-500 dark:text-[#A7AFBD] max-w-md mx-auto leading-relaxed">
-                Select your course, optional syllabus topics, question formats, and difficulty level on the left, then click <strong>Generate Mock Questions</strong> to stream grounded questions in real time.
+                Select your course, optional syllabus topics, question formats, and difficulty level on the left, then click <strong>Generate Mock Questions</strong>. Answers stay completely hidden until you finish the proctored test.
               </p>
             </div>
           )

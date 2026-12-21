@@ -65,7 +65,10 @@ const ActiveCourseRedirect: React.FC<{ section: 'resources' | 'pyq' | 'mock-test
 
 const AppShell: React.FC = () => {
   const location = useLocation();
-  const isStandalone = STANDALONE_ROUTES.includes(location.pathname);
+  const isProctoredMockTest =
+    location.pathname.startsWith('/mock-test/') &&
+    !location.pathname.startsWith('/mock-test/results/');
+  const isStandalone = STANDALONE_ROUTES.includes(location.pathname) || isProctoredMockTest;
   const isLanding = location.pathname === '/';
   const hideChrome = isStandalone || isLanding;
 

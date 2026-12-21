@@ -429,9 +429,12 @@ describe('RAG Frontend Phase 4 Suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /Generate Mock Questions/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(sampleQuestion.question)).toBeInTheDocument();
+      expect(screen.getByText(/Proctored CBT Test Ready/i)).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /Create Test/i })).toBeInTheDocument();
+    // Prompt and answer key must stay hidden until test submission.
+    expect(screen.queryByText(sampleQuestion.question)).not.toBeInTheDocument();
+    expect(screen.queryByText(sampleQuestion.correctAnswer)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start Proctored Test/i })).toBeInTheDocument();
   });
 
   it('8. MockTestRunner navigates questions, auto-saves answers, flags, and submits', async () => {
@@ -472,7 +475,7 @@ describe('RAG Frontend Phase 4 Suite', () => {
 
     // Flag and move to Q2
     fireEvent.click(screen.getByRole('button', { name: /Flag for Review/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
 
     expect(screen.getByText(/Anumana represent/i)).toBeInTheDocument();
 
@@ -565,5 +568,62 @@ describe('RAG Frontend Phase 4 Suite', () => {
 
     expect(screen.getByText('Indian Logic Practice Set')).toBeInTheDocument();
     expect(screen.queryByText('Teaching Aptitude Full Test')).not.toBeInTheDocument();
+  });
+
+  it('11. MockTestRunner enforces 3-strike proctoring and auto-submits on the 3rd violation', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(10000);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/rag/tests/test-101/submit')) {
+        return new Response(JSON.stringify({ success: true, results: sampleResults }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/rag/tests/test-101')) {
+        return new Response(JSON.stringify({ success: true, test: sampleTest }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    render(
+      <MemoryRouter>
+        <MockTestRunner testId="test-101" />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(sampleQuestion.question)).toBeInTheDocument();
+    });
+
+    // Strike 1: copy attempt
+    vi.spyOn(Date, 'now').mockReturnValue(20000);
+    fireEvent.copy(document);
+    await waitFor(() => {
+      expect(screen.getByText(/Proctoring Warning \(1 of 3\)/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Resume/i }));
+
+    // Strike 2: context menu (right-click)
+    vi.spyOn(Date, 'now').mockReturnValue(30000);
+    fireEvent.contextMenu(document);
+    await waitFor(() => {
+      expect(screen.getByText(/Final Warning \(2 of 3\)/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Resume/i }));
+
+    // Strike 3: window blur -> auto-submit immediately
+    vi.spyOn(Date, 'now').mockReturnValue(40000);
+    fireEvent.blur(window);
+    await waitFor(() => {
+      expect(useRagStore.getState().lastResults?.testId).toBe('test-101');
+    });
+
+    const report = JSON.parse(sessionStorage.getItem('technoedu_proctor_report_test-101') || '{}');
+    expect(report.violations).toBe(3);
+    expect(report.autoSubmitted).toBe(true);
   });
 });

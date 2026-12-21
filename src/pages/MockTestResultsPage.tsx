@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Plus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Plus, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { MockTestResults } from '../components/rag/MockTestResults';
 import { useRagStore } from '../store/ragStore';
@@ -14,6 +14,19 @@ export const MockTestResultsPage: React.FC = () => {
   );
   const [loading, setLoading] = useState<boolean>(!results);
   const [error, setError] = useState<string | null>(null);
+  const [proctorReport] = useState<{
+    violations: number;
+    maxViolations: number;
+    autoSubmitted: boolean;
+    log: { reason: string; at: string }[];
+  } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(`technoedu_proctor_report_${testId}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   useEffect(() => {
     if (!testId) return;
@@ -98,7 +111,40 @@ export const MockTestResultsPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <MockTestResults results={results} />
+          <div className="space-y-4">
+            {proctorReport && (
+              <div
+                className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 text-xs ${
+                  proctorReport.autoSubmitted
+                    ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/30 dark:border-rose-900/50 dark:text-rose-200'
+                    : proctorReport.violations > 0
+                      ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900/50 dark:text-amber-200'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-900/50 dark:text-emerald-200'
+                }`}
+              >
+                <div className="flex items-center gap-2 font-bold">
+                  {proctorReport.violations > 0 ? (
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {proctorReport.autoSubmitted
+                      ? `Auto-submitted due to ${proctorReport.violations}/${proctorReport.maxViolations} proctoring violations`
+                      : proctorReport.violations > 0
+                        ? `Proctoring summary: ${proctorReport.violations}/${proctorReport.maxViolations} warnings recorded`
+                        : 'Clean proctored attempt (0 violations)'}
+                  </span>
+                </div>
+                {proctorReport.log.length > 0 && (
+                  <span className="text-[11px] opacity-80">
+                    Last: {proctorReport.log[proctorReport.log.length - 1].reason}
+                  </span>
+                )}
+              </div>
+            )}
+            <MockTestResults results={results} />
+          </div>
         )}
       </div>
     </div>
