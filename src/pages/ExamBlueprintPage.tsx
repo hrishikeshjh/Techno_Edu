@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,7 +24,7 @@ import {
   type BlueprintStepProgress,
 } from '../lib/blueprintApi';
 import { useAuth } from '../context/AuthContext';
-import { isExamAllowedForUser } from '../lib/personalization/enrollmentScope';
+import { isAdminRole, isExamAllowedForUser } from '../lib/personalization/enrollmentScope';
 import { CourseLockedGate } from '../components/common/CourseLockedGate';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { StepCbtModal } from '../components/roadmap/StepCbtModal';
@@ -183,24 +184,29 @@ export const ExamBlueprintPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] pt-6 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Breadcrumb
             items={[
-              { label: 'All Roadmaps', path: '/roadmaps' },
+              { label: isAuthenticated && !isAdminRole(user) ? 'My Roadmaps' : 'All Roadmaps', path: '/roadmaps' },
               { label: blueprint.shortCode },
             ]}
           />
           <Link
             to="/roadmaps"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-[#A7AFBD] hover:text-brand-red"
+            className="btn-press inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-[#A7AFBD] hover:text-brand-red transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> All 36 Exams
+            <ArrowLeft className="w-3.5 h-3.5" /> {isAuthenticated && !isAdminRole(user) ? 'My Roadmaps' : 'All 36 Exams'}
           </Link>
         </div>
 
         {/* Giant Kid-Friendly Exam Header */}
-        <div className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+          className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="flex items-start gap-4">
               <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${blueprint.badgeColor} text-white text-3xl flex items-center justify-center shrink-0 shadow-md`}>
@@ -220,14 +226,14 @@ export const ExamBlueprintPage: React.FC = () => {
               {blueprint.hasVideoStudio && (
                 <Link
                   to={`/roadmap/${encodeURIComponent(blueprint.examId)}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#15171C] hover:border-blue-500 text-xs font-bold"
+                  className="btn-press inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#15171C] hover:border-blue-500 text-xs font-bold transition-colors"
                 >
                   <PlayCircle className="w-4 h-4 text-blue-500" /> Video Lectures
                 </Link>
               )}
               <Link
                 to={`/mock-test-generator?courseId=${encodeURIComponent(blueprint.examId)}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-red text-white text-xs font-bold hover:bg-brand-darkred shadow-xs"
+                className="btn-interactive inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-red text-white text-xs font-bold hover:bg-brand-darkred shadow-red-glow"
               >
                 <Sparkles className="w-4 h-4" /> Full AI Mock
               </Link>
@@ -271,9 +277,11 @@ export const ExamBlueprintPage: React.FC = () => {
                 </span>
               </div>
               <div className="h-2.5 rounded-full bg-slate-100 dark:bg-[#1E222B] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-red to-emerald-500 transition-all duration-500"
-                  style={{ width: `${progress?.progressPercent || 0}%` }}
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: Math.max(0, Math.min(1, (progress?.progressPercent || 0) / 100)) }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-red to-emerald-500"
                 />
               </div>
             </div>
@@ -288,25 +296,32 @@ export const ExamBlueprintPage: React.FC = () => {
                 <a
                   key={pill.id}
                   href={`#${pill.id}`}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#15171C] hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-brand-red border border-slate-200/80 dark:border-[#252932] transition-colors"
+                  className="btn-press px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#15171C] hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-brand-red border border-slate-200/80 dark:border-[#252932] transition-colors"
                 >
                   {pill.label}
                 </a>
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Gentle Lock Warning Notice */}
-        {notice && (
-          <div
-            role="alert"
-            className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-900 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2.5"
-          >
-            <Lock className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>{notice}</span>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {notice && (
+            <motion.div
+              key="lock-notice"
+              initial={{ opacity: 0, y: -6, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.99 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              role="alert"
+              className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-900 text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2.5 shadow-xs"
+            >
+              <Lock className="w-4 h-4 shrink-0 text-amber-600" />
+              <span>{notice}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Full Visual End-to-End Roadmap Diagram */}
         <RoadmapFlowMap

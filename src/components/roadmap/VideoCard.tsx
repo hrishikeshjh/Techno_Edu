@@ -190,7 +190,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               <button
                 type="button"
                 onClick={() => onSelect?.(video)}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                className={`btn-press flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
                   video.completed
                     ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-200/70'
                     : 'bg-blue-500 hover:bg-blue-600 text-white shadow-xs'
@@ -201,7 +201,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               </button>
               <Link
                 to={watchUrl}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#252932] text-xs font-bold text-slate-600 dark:text-[#A7AFBD] hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                className="btn-press px-3 py-2 rounded-xl border border-slate-200 dark:border-[#252932] text-xs font-bold text-slate-600 dark:text-[#A7AFBD] hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 title="Open full-screen Watch studio"
               >
                 Studio

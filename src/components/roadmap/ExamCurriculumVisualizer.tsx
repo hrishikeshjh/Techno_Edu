@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowRight,
@@ -170,10 +171,15 @@ export const RoadmapFlowMap: React.FC<RoadmapFlowMapProps> = ({
                 </div>
 
                 {/* Topic Node Card */}
-                <button
+                <motion.button
                   type="button"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3, delay: Math.min(idx * 0.05, 0.35), ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={unlocked ? { y: -3 } : undefined}
+                  whileTap={unlocked ? { scale: 0.985 } : undefined}
                   onClick={() => onSelectStep(step)}
-                  className={`lg:w-52 lg:shrink-0 text-left p-4 rounded-2xl border-2 transition-all flex flex-col justify-between gap-2.5 ${cardClass} ${
+                  className={`lg:w-52 lg:shrink-0 text-left p-4 rounded-2xl border-2 transition-[border-color,box-shadow,background-color] flex flex-col justify-between gap-2.5 ${cardClass} ${
                     isSelected && unlocked ? 'ring-2 ring-brand-red ring-offset-2 dark:ring-offset-[#111318]' : ''
                   }`}
                 >
@@ -209,7 +215,7 @@ export const RoadmapFlowMap: React.FC<RoadmapFlowMapProps> = ({
                             : `${st?.checklist.length || 0}/${step.whatToDo.length} tasks`}
                     </span>
                   </div>
-                </button>
+                </motion.button>
               </React.Fragment>
             );
           })}
@@ -506,8 +512,17 @@ export const TotalCurriculumMap: React.FC<TotalCurriculumMapProps> = ({
                     </div>
                   </button>
 
-                  {expanded && (
-                    <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 dark:border-[#1E222B] grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+                  <AnimatePresence initial={false}>
+                    {expanded && (
+                      <motion.div
+                        key={`${step.id}-content`}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 dark:border-[#1E222B] grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
                       <div className="md:col-span-7 space-y-1.5">
                         <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                           What You Will Master ({step.whatToDo.length} Tasks)
@@ -546,15 +561,17 @@ export const TotalCurriculumMap: React.FC<TotalCurriculumMapProps> = ({
                             <button
                               type="button"
                               onClick={() => onSelectStep(step)}
-                              className="font-bold text-brand-red hover:underline"
+                              className="no-min-touch font-bold text-brand-red hover:underline"
                             >
                               Open →
                             </button>
                           )}
                         </div>
                       </div>
-                    </div>
-                  )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}

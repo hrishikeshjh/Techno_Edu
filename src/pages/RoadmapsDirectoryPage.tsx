@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Clock, Lock, Search, Settings, ShieldCheck } from 'lucide-react';
 import {
   ALL_EXAM_BLUEPRINTS,
@@ -182,7 +183,7 @@ export const RoadmapsDirectoryPage: React.FC = () => {
                     <Link
                       key={bp.examId}
                       to={`/roadmaps/${encodeURIComponent(bp.examId)}`}
-                      className="group bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] hover:border-brand-red/60 rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-xs hover:shadow-md transition-all"
+                      className="card-interactive group bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] hover:border-brand-red/60 rounded-3xl p-5 flex flex-col justify-between gap-4 shadow-xs"
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-3">
@@ -231,9 +232,11 @@ export const RoadmapsDirectoryPage: React.FC = () => {
                           </span>
                         </div>
                         <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#1E222B] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-brand-red to-emerald-500 transition-all"
-                            style={{ width: `${pct}%` }}
+                          <motion.div
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: Math.max(0, Math.min(1, pct / 100)) }}
+                            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-red to-emerald-500"
                           />
                         </div>
                       </div>

@@ -170,7 +170,7 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] pt-6 pb-20 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="page-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         {/* Breadcrumb & Switcher Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -228,7 +228,7 @@ export const DashboardPage: React.FC = () => {
             <div className="shrink-0 flex flex-wrap sm:flex-col gap-2.5">
               <Link
                 to={`/roadmap/${data.activeCourse.slug}`}
-                className="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-darkred text-white text-xs font-bold flex items-center justify-center gap-2 shadow-red-glow hover:-translate-y-0.5 transition-all"
+                className="btn-interactive px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-darkred text-white text-xs font-bold flex items-center justify-center gap-2 shadow-red-glow hover:-translate-y-0.5"
               >
                 <PlayCircle className="w-4 h-4" />
                 <span>Video Roadmap</span>
@@ -236,7 +236,7 @@ export const DashboardPage: React.FC = () => {
 
               <Link
                 to={`/courses/${data.activeCourse.slug}/subjects`}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all border border-white/10"
+                className="btn-press px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors border border-white/10"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>View Full Syllabus</span>
@@ -244,7 +244,7 @@ export const DashboardPage: React.FC = () => {
 
               <Link
                 to={`/courses/${data.activeCourse.slug}/mock-tests`}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all border border-white/10"
+                className="btn-press px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors border border-white/10"
               >
                 <Target className="w-4 h-4" />
                 <span>Take Mock Test</span>
