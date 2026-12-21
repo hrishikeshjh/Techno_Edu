@@ -1,175 +1,97 @@
 <div align="center">
 
-# Techno Wallah (technoedu)
+# TechnoEdu (Techno Wallah)
 
-### Open-Source Examination Resource Hub & Academic OER Aggregator
+### Full-Stack Examination Preparation Platform, Visual Roadmaps & RAG AI Mock Test Engine
 
-[![Vercel Deployment](https://img.shields.io/badge/Vercel-Ready-black?logo=vercel&logoColor=white&style=for-the-badge)](https://vercel.com)
+[![Live App](https://img.shields.io/badge/Live-Railway_Production-0B0D0E?logo=railway&logoColor=white&style=for-the-badge)](https://technoedu-production.up.railway.app)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933?logo=nodedotjs&logoColor=white&style=for-the-badge)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black&style=for-the-badge)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white&style=for-the-badge)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite&logoColor=white&style=for-the-badge)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?logo=tailwindcss&logoColor=white&style=for-the-badge)](https://tailwindcss.com/)
-[![React Router](https://img.shields.io/badge/React_Router-6-CA4245?logo=reactrouter&logoColor=white&style=for-the-badge)](https://reactrouter.com/)
-[![OER](https://img.shields.io/badge/Open_Educational_Resources-CC_BY-emerald?style=for-the-badge)](https://creativecommons.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white&style=for-the-badge)](https://nodejs.org/api/sqlite.html)
+[![FAISS](https://img.shields.io/badge/Vector_Search-FAISS_%2B_FTS5-4F46E5?style=for-the-badge)](https://github.com/facebookresearch/faiss)
 
-**A unified, non-commercial public repository that maps world-class Open Educational Resources (OER), peer-reviewed textbooks, official government portals, and verified Previous Year Question (PYQ) banks onto structured roadmaps for major competitive examinations.**
+**A non-commercial, full-stack exam preparation platform pairing 36 structured exam blueprints (2025–2026 patterns), curated open-source study materials, locked video-lecture ladders, proctored fullscreen CBT mock tests, star-based daily streaks, and a hybrid RAG AI question generator.**
 
-[Overview](#overview) • [Features](#key-features) • [Exam Coverage](#indexed-examinations) • [Open Platforms](#indexed-open-platforms) • [Routing Map](#routing-map) • [Getting Started](#getting-started) • [Deployment](#deployment)
-
----
+[Features](#key-features) • [Architecture](#architecture) • [Exam Coverage](#exam-coverage-36-blueprints) • [Routes](#routing-map) • [Quick Start](#getting-started) • [Docs](#documentation) • [Deployment](#deployment)
 
 </div>
-
-## Overview
-
-**Techno Wallah** is an open-access digital learning ecosystem engineered to remove paywalls, expensive subscriptions, and fragmented preparation pipelines for competitive exams — in India and abroad.
-
-The core problem this project solves:
-
-| Pain Point | Techno Wallah Response |
-| :--- | :--- |
-| Commercial test-prep monopolies charge prohibitive fees | 100% free links to government, university, and non-profit open repositories — no subscriptions |
-| Authentic syllabus material is scattered across dozens of portals | One unified directory that curates and maps resources per examination |
-| Students rely on unverified, low-quality pirated PDFs | Every link points to a verified official or openly licensed source (NCERT, NPTEL, MIT OCW, OpenStax, ETS, UPSC, etc.) |
-| Unclear which public course maps to which exam topic | Topic-wise roadmaps that pair every syllabus area with a specific open lecture series or textbook chapter |
-
-All data is structured in typed, static source files — there is no backend or database. The app is a fast, client-side React SPA that renders instant, shareable, filterable directories.
 
 ---
 
 ## Key Features
 
-### 1. Universal Live Search with Autocomplete
-- A global search bar in the top navigation (desktop) and inside the mobile drawer (touch).
-- Real-time, multi-category matching across examinations *and* open platforms as you type.
-- Bifurcated dropdown results ("Examinations" / "Open Educational Platforms") with one-tap deep links to exam pages and platform portals.
-- One-tap clear control (`X`) and results that degrade gracefully to nothing when the query is empty.
-
-### 2. Target Examination Directory (`/exams`)
-- **15 examinations** categorized across three pathways:
-  - **Study Abroad (5):** GRE, GMAT, IELTS, TOEFL, Digital SAT
-  - **Government & Civil Services (7):** UPSC CSE, WBCS, SSC CGL, Banking (IBPS/SBI/RBI), Railways (RRB), Defence (CDS/NDA/AFCAT), Teaching (CTET/WB TET/UGC-NET)
-  - **Law & Entrance (3):** CLAT, CAT, CUET
-- Instant text search (name, short code, description, popular topics, open platforms).
-- Category dropdown + swipeable horizontal filter pills with live result counts.
-- URL-synced filter state (`?category=`), so views are deep-linkable and shareable.
-
-### 3. Topic-Wise Open Learning Roadmaps (`/exams/:id`)
-- Dedicated detail page per examination with:
-  - Exam header dossier (custom SVG emblem, short code, category, tag, official portal).
-  - **Topic-wise open learning roadmap** — each core syllabus area mapped to a concrete public resource (NPTEL course, NCERT chapter, OpenStax book, official archive) with a direct link.
-  - **Syllabus highlights** sidebar, recommended open textbooks, and official PYQ archive gateways.
-  - **Open Educational Guarantee** badge — verifying that every outbound link is a legitimate open-access source.
-- Friendly 404 state with navigation back to the directory.
-
-### 4. Curated Open Study Material Library (`/library`)
-- Curated catalog of open textbooks, official PYQ archives, formula sheets, handbooks, and language repositories across **7 material categories**.
-- Three-dimensional filtering: keyword search, target examination selector, and resource category — all synced to the URL for shareable links.
-- **Document dossier modal** on each card: license type, page count, file size, applicable exams, covered topics, and an "Open Resource" action.
-- **Copy Share Link** with a toast notification (via the app's notification context) and clipboard fallback.
-
-### 5. Global Open Platforms Directory (`/platforms`)
-- Profiles for **9 flagship open learning systems** (NPTEL/SWAYAM, MIT OCW, NCERT e-Pathshala & DIKSHA, OpenStax, Khan Academy, e-GyanKosh, NDLI, PRS, Internet Archive/Open Library).
-- Each profile shows the governing institution, discipline coverage tags, access/license model, and a one-tap "Launch Open Portal" link.
-- Filterable by category dropdown and keyword search.
-
-### 6. Landing Dashboard (`/`)
-- Hero with campaign CTAs and trust markers, plus a KPI strip: **15+ examinations, 100% free, 500+ curated books (catalog target, seeded in data), 9+ global platforms**.
-- Exam category grid with live aggregation, open-platforms showcase, and an open-knowledge-library spotlight.
-
-### 7. Mobile-First Responsive Architecture
-- **Fixed bottom app dock (`MobileNav`)** — glassmorphism thumb bar across Home, Exams, Library, and Platforms with active scaling.
-- Slide-out mobile drawer with **embedded live search** and touch-sized targets.
-- Horizontally scrollable filter chips (`category-scroll`) — edge-to-edge pill swiping on small screens.
-- **Safe-area insets** (`env(safe-area-inset-bottom)`) for iOS and Android home indicators.
-- `overflow-x: hidden` guard, 44px minimum touch targets, and `scroll-behavior: smooth`.
-
-### 8. Custom SVG Exam Emblems
-- Hand-drawn vector emblems rendered as React components — Indian State Emblem (Ashoka Lion Capital), International Globe, Scales of Justice, Management Crest, and Banking Emblem — auto-assigned per exam by a keyword/category dispatcher (`getExamEmblem`).
+| Area | What's Built |
+| :--- | :--- |
+| **36 Visual Exam Blueprints** | End-to-end node-and-arrow roadmap graphs (`START → Step → CBT Gate → ... → Exam Ready`), proportional study-time bars, subject breakdowns, expandable syllabus trees, and kid-simple explanations aligned to 2025–2026 patterns. |
+| **Sequential Lock + CBT Gates** | Students cannot jump ahead — every step requires completing its 3-task checklist and passing a server-graded mini-CBT (**60%+**) before the next step unlocks. |
+| **Fullscreen Proctored CBT Tests** | Blind launch cards (answers hidden pre-test), auto-fullscreen enforcement, 3-strike anti-cheat (`visibilitychange`, blur, fullscreen exit, copy/cut/paste, shortcuts), 4-state question palette, auto-submit on strike 3, and post-submit violation reports. |
+| **Hybrid RAG AI Test Generator** | Combines **FAISS vector similarity** (with SQLite BLOB fallback) and **SQLite FTS5 BM25** keyword search, query expansion, reranking, contextual compression, and SSE streaming across **Gemini / OpenAI-compatible APIs** or local **Ollama**. |
+| **YouTube Video Lecture Roadmaps** | Curated lectures mapped sequentially (≥90% watched completes a video; ≥80% average unlocks the next node). YouTube-only thumbnail CDN (`i.ytimg.com`) with resolution fallback and automatic startup repair of dead IDs. |
+| **Star-Based Daily Streak** | Persistent SQLite streak tracker (`user_daily_activity` + historical study/video/roadmap/mock dates) displayed with gold stars, a 7-day star strip, total stars, best streak, and milestone progress bar across Dashboard, Profile, and Navbar. |
+| **Strict Course Isolation** | If a student enrolls in JEE, they see **only JEE** (and vice versa) across exams, roadmaps, directories, search, mock generators, and history until they add another exam in Student Personalization Settings. Enforced both in UI and server APIs (`403` for unenrolled non-admins). |
+| **Full Admin Panel (`/admin`)** | Role-gated management console for students, enrollments, active session revocation, courses/subjects/topics/resources CRUD, blogs moderation, progress leaderboard, and curated YouTube videos. |
+| **Hardened Authentication** | PBKDF2-SHA512 (`100k` rounds), HMAC-SHA256-peppered session/OTP hashes, `__Host-` `HttpOnly`/`Secure`/`SameSite=Lax` cookies, refresh token rotation, Google OAuth, Resend OTP verification & password reset, and profile avatars. |
+| **Open Resource Library** | 128-exam complete directory, curated open textbooks/PYQs (NCERT, NPTEL/SWAYAM, MIT OCW, OpenStax, Khan Academy, e-GyanKosh, NDLI, PRS), and R2-synced knowledge blog. |
 
 ---
 
-## Indexed Examinations
+## Architecture
 
-| # | Examination | Category | Official Portal |
-| :--: | :--- | :--- | :--- |
-| 1 | UPSC Civil Services Examination (CSE) | Government | [upsc.gov.in](https://upsc.gov.in) |
-| 2 | West Bengal Civil Services (WBCS) | Government | [psc.wb.gov.in](https://psc.wb.gov.in) |
-| 3 | SSC CGL & CHSL | Government | [ssc.gov.in](https://ssc.gov.in) |
-| 4 | Banking PO & Clerk (IBPS / SBI / RBI) | Government | [ibps.in](https://www.ibps.in) |
-| 5 | Railways RRB NTPC & Group D | Government | [rrbapply.gov.in](https://www.rrbapply.gov.in) |
-| 6 | Defence Examinations (CDS / NDA / AFCAT) | Government | [upsc.gov.in](https://upsc.gov.in) |
-| 7 | Teaching Exams (CTET / WB TET / UGC-NET) | Government | [ctet.nic.in](https://ctet.nic.in) |
-| 8 | GRE General Test | Study Abroad | [ets.org/gre](https://www.ets.org/gre) |
-| 9 | GMAT Focus Edition | Study Abroad | [mba.com](https://www.mba.com/exams/gmat-focus-edition) |
-| 10 | IELTS Academic & General Training | Study Abroad | [ielts.idp.com](https://ielts.idp.com) |
-| 11 | TOEFL iBT | Study Abroad | [ets.org/toefl](https://www.ets.org/toefl) |
-| 12 | Digital SAT | Study Abroad | [satsuite.collegeboard.org](https://satsuite.collegeboard.org/digital) |
-| 13 | CLAT (UG & PG) & Law Entrances | Law & Entrance | [consortiumofnlus.ac.in](https://consortiumofnlus.ac.in) |
-| 14 | CAT & Management Entrances | Law & Entrance | [iimcat.ac.in](https://iimcat.ac.in) |
-| 15 | CUET UG / PG | Law & Entrance | [cuet.nta.nic.in](https://cuet.nta.nic.in) |
+TechnoEdu runs as a **single Node.js (`>=22.13`) process** with zero Express dependency — raw `node:http` in production ([`server/prodServer.mjs`](./server/prodServer.mjs)) and a Vite middleware plugin in dev ([`vite.config.ts`](./vite.config.ts)), sharing the exact same request handler ([`server/apiMiddleware.mjs`](./server/apiMiddleware.mjs)).
 
-Each examination record stores: syllabus highlights, popular topics, official portal + PYQ archive URLs, directly mapped open-source platforms, topic-wise open resources, and recommended open textbooks (see [Extending the Data](#extending-the-data)).
+```mermaid
+flowchart LR
+  Browser["React 18 + TS SPA<br/>(Vite / Tailwind / Framer Motion)"] --> Server["Node >=22.13 HTTP Server<br/>server/prodServer.mjs"]
+  Server -->|"/* static"| Dist["Built SPA (dist/)"]
+  Server -->|"/api/*"| MW["server/apiMiddleware.mjs<br/>Security • CORS • CSRF • Auth • Rate Limit"]
+  MW --> Auth["Auth & Profile<br/>Courses • Streak"]
+  MW --> Admin["/api/admin/*<br/>server/admin.mjs"]
+  MW --> Roadmap["/api/roadmap/*<br/>server/api/roadmap.mjs"]
+  MW --> RAG["/api/rag/*<br/>server/rag/routes.mjs"]
+  Auth --> DB[("SQLite (node:sqlite)<br/>27 tables")]
+  Admin --> DB
+  Roadmap --> DB
+  Roadmap --> YT["YouTube Data / i.ytimg.com<br/>+ 36 TS Blueprints"]
+  RAG --> DB
+  RAG --> FAISS[("FAISS + FTS5<br/>Hybrid Vector Store")]
+  RAG --> LLM["Gemini / OpenAI-Compatible API<br/>or Local Ollama"]
+  Auth --> Resend["Resend Email API<br/>(OTP & Password Reset)"]
+```
+
+See **[`docs/backend.md`](./docs/backend.md)** for the full deep-dive and **[`docs/api-reference.md`](./docs/api-reference.md)** for every endpoint.
 
 ---
 
-## Indexed Open Platforms
+## Exam Coverage (36 Blueprints)
 
-Techno Wallah points to verified public educational repositories:
+All 36 exams live under [`src/data/blueprints/`](./src/data/blueprints/) and are shared as a **single source of truth** between the React UI and the server-side grading engine ([`server/services/blueprints.mjs`](./server/services/blueprints.mjs)).
 
-| Platform | Governing Institution | Coverage Focus | Access Type |
-| :--- | :--- | :--- | :--- |
-| **NPTEL & SWAYAM** | Ministry of Education, Govt. of India / IITs & IISc | University video lectures & courses | 100% Free Open Access |
-| **MIT OpenCourseWare** | MIT | Global undergraduate/graduate courseware | Creative Commons |
-| **NCERT e-Pathshala & DIKSHA** | NCERT, Govt. of India | Foundational K-12 textbooks | Official Govt Repository |
-| **OpenStax** | Rice University | Peer-reviewed open textbooks | CC BY 4.0 |
-| **Khan Academy** | Non-profit | Mastery learning, SAT/GRE foundations | 100% Free Non-Profit |
-| **e-GyanKosh** | IGNOU | Distance-learning repository (Public Admin, History, Sociology) | Open Distance Repository |
-| **NDLI** | IIT Kharagpur / Ministry of Education | All-discipline digital library | National Open Portal |
-| **PRS Legislative Research** | PRS India | Policy, bills, budgets, governance | Open Non-Profit |
-| **Internet Archive / Open Library** | Internet Archive | Public-domain books & archives | Universal Open Access |
+| Group | Count | Exams |
+| :--- | :---: | :--- |
+| **Core Flagship & Academic Tracks** | 7 | JEE, NEET, GATE, UPSC, UGC-NET, CUET, CS & AI |
+| **Central Govt, Banking, Railways, Defence & Teaching** | 8 | SSC CGL, Banking, RRB, Defence, CTET, SSC JE, EPFO, LIC AAO |
+| **West Bengal State Exams** | 4 | WBCS, WBPSC, WBP, WBHRB |
+| **Law, Management & Design Entrances** | 8 | CLAT, AILET, SLAT, CAT, XAT, SNAP, NMAT, NIFT |
+| **Study Abroad & English Proficiency** | 9 | GRE, GMAT, SAT, ACT, LSAT, TOEFL, IELTS, PTE, DET |
+
+In addition, [`src/data/completeExamDirectory.ts`](./src/data/completeExamDirectory.ts) indexes **128 examinations** across West Bengal, All India, and International categories.
 
 ---
 
 ## Routing Map
 
-| Route | Purpose |
-| :--- | :--- |
-| `/` | Landing dashboard (hero, KPI strip, exam grid, platforms, library spotlight) |
-| `/exams` | Examination directory with search + category filters |
-| `/exams/:id` | Examination detail: roadmap, repositories, syllabus, books (`:id` = data slug, e.g. `upsc`, `gre`, `clat`) |
-| `/library` | Curated open study-material library with modal dossiers |
-| `/platforms` | Open-source learning platforms directory |
-| `/about` | Mission, principles, OER commitment |
-| `/practice`, `/courses`, `/courses/:id`, `/test-series` | Legacy aliases — redirect to `/exams` |
-| `/study-material` | Legacy alias — redirects to `/library` |
-| `*` | Catch-all — redirects to `/` |
-
-Notes:
-- All list pages (`/exams`, `/library`, `/platforms`) read filter state from the URL query string, so filtered views are deep-linkable and shareable.
-- The app auto-scrolls to the top on every route change.
-- `vercel.json` rewrites every path to `index.html` so deep links survive refresh on the static host.
-
----
-
-## Technology Stack
-
-| Layer | Technology |
-| :--- | :--- |
-| **Framework** | [React 18](https://react.dev/) + [TypeScript 5.7](https://www.typescriptlang.org/) |
-| **Build & Tooling** | [Vite 6](https://vitejs.dev/) (dev server on port `3000`, host: `true`) |
-| **Styling** | [Tailwind CSS 3.4](https://tailwindcss.com/) + PostCSS + Autoprefixer |
-| **Routing** | [React Router v6](https://reactrouter.com/) with scroll restoration |
-| **Icons** | [Lucide React](https://lucide.dev/) (+ lightweight inline SVG emblems) |
-| **State** | React Context (notification/toast system) + URL-synced local state |
-| **Data** | Typed static TS modules — zero backend, zero database |
-| **Hosting** | [Vercel](https://vercel.com/) with SPA rewrite rules |
-
-### Design System Highlights (`tailwind.config.js`)
-- **Brand palette:** primary red `#dc2626` (with `darkred` / `deepred` shades), dark slate scale (`#07090e`–`#374151`), surface grays.
-- **Typography:** Inter system-stack default; Gill Sans stack used across directory pages; Plus Jakarta Sans + Space Grotesk loaded in `index.html`.
-- **Shadows:** layered `card`, `card-hover`, `elevated`, `soft`, `soft-lg`, and a red glow accent used on primary CTAs.
-- **Motion:** `fade-in` keyframe and a subtle pulse for brand badges.
+| Group | Routes | Access |
+| :--- | :--- | :--- |
+| **Public & Legal** | `/`, `/about`, `/contact`, `/privacy`, `/terms`, `/cookies`, `/disclaimer`, `/refund-policy`, `/accessibility`, `/blogs`, `/blogs/:slug` | Public |
+| **Auth & Onboarding** | `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/onboarding` | Public / Auth |
+| **Personal Workspace** | `/dashboard`, `/planner`, `/my-learning`, `/profile`, `/settings/learning` | Authenticated |
+| **Course-Isolated Hubs** | `/courses/:slug`, `/courses/:slug/subjects`, `/courses/:slug/resources`, `/courses/:slug/pyq`, `/courses/:slug/mock-tests`, `/courses/:slug/lectures` | Enrolled only |
+| **Roadmaps & Curriculum** | `/roadmaps`, `/roadmaps/:examId`, `/roadmaps/:examId/curriculum`, `/exams/:examId/roadmap`, `/roadmap/:examId`, `/roadmap/:examId/node/:nodeId`, `/watch/:videoId` | Enrolled only (admin bypass) |
+| **Directories & Library** | `/exams`, `/exams/:id`, `/exams/ugc-net`, `/library`, `/study-materials`, `/platforms`, `/directory` | Enrolled only (admin bypass) |
+| **Proctored CBT & RAG** | `/mock-test-generator`, `/mock-test/:testId`, `/mock-test/results/:testId`, `/mock-test-history` | Authenticated (standalone fullscreen for `/mock-test/:testId`) |
+| **Admin Console** | `/admin` | Admin only (`ADMIN_EMAILS`) |
 
 ---
 
@@ -177,48 +99,61 @@ Notes:
 
 ```text
 technoedu/
-├── public/                          # Static assets
-│   ├── hero-illustration.png        # Campus/OER hero imagery
-│   ├── logo.png                     # Techno Wallah logo
-│   └── ChatGPT Image ...png         # Source illustration asset
-├── scripts/
-│   └── generate_ppt.py              # Generates the executive PPTX (python-pptx)
+├── .github/
+│   ├── ISSUE_TEMPLATE/              # Bug report & exam resource templates
+│   ├── PULL_REQUEST_TEMPLATE.md     # PR verification checklist
+│   └── workflows/
+│       └── verify-pdf-directory.yml # Weekly PDF catalog verification CI
+├── docs/
+│   ├── backend.md                   # Complete backend architecture guide
+│   ├── api-reference.md             # Categorized REST & SSE API reference
+│   ├── rag-ingestion.md             # RAG document ingestion pipeline
+│   ├── rag-phase3.md                # Hybrid retrieval, reranking & caching
+│   └── roadmap-videos.md            # YouTube roadmap & progress locking docs
+├── server/
+│   ├── prodServer.mjs               # Production HTTP server (dist/ + /api/*)
+│   ├── apiMiddleware.mjs            # Core router, CORS, CSRF, headers, rate limit
+│   ├── env.mjs                      # Env loader & strict prod validation
+│   ├── db.mjs                       # node:sqlite schema (27 tables) & seeding
+│   ├── auth.mjs                     # PBKDF2, HMAC sessions, __Host- cookies, roles
+│   ├── admin.mjs                    # /api/admin/* management endpoints
+│   ├── api/
+│   │   └── roadmap.mjs              # /api/roadmap/* & blueprint CBT endpoints
+│   ├── services/
+│   │   ├── blueprints.mjs           # TS blueprint loader & server-side grading
+│   │   ├── roadmap.mjs              # Enriched video roadmap builder
+│   │   ├── progress.mjs             # 90% video / 80% node locking engine
+│   │   ├── streak.mjs               # Star-based daily study streak service
+│   │   └── youtube.mjs              # Curated lectures, scoring & startup repair
+│   ├── rag/                         # FAISS, FTS5 hybrid search, reranker, SSE gen
+│   └── scripts/                     # RAG ingestion & YouTube fetch CLIs
 ├── src/
 │   ├── components/
-│   │   ├── common/
-│   │   │   └── ExamEmblems.tsx      # Hand-drawn SVG exam emblems + dispatcher
-│   │   ├── home/
-│   │   │   ├── HeroSection.tsx      # Hero + KPI strip
-│   │   │   ├── ExamCategoryGrid.tsx # Category tabs + exam cards
-│   │   │   └── OpenPlatformsSection.tsx
-│   │   └── layout/
-│   │       ├── Navbar.tsx           # Sticky nav, global live search, drawer
-│   │       ├── MobileNav.tsx        # Fixed bottom app dock
-│   │       └── Footer.tsx
-│   ├── context/
-│   │   └── NotificationContext.tsx  # Toast system (showToast/removeToast)
-│   ├── data/                        # Single source of truth (typed static data)
-│   │   ├── examsData.ts             # 15 examinations + roadmaps + platforms
-│   │   ├── platformsData.ts         # 9 global open platforms
-│   │   └── studyMaterialData.ts     # 10 curated library entries + categories
-│   ├── pages/
-│   │   ├── LandingPage.tsx
-│   │   ├── ExamExplorerPage.tsx
-│   │   ├── ExamDetailPage.tsx
-│   │   ├── StudyMaterialPage.tsx
-│   │   ├── PlatformsDirectoryPage.tsx
-│   │   └── AboutPage.tsx
-│   ├── types/
-│   │   └── index.ts                 # All TypeScript interfaces
-│   ├── App.tsx                      # Layout + route table (+ legacy redirects)
-│   ├── main.tsx                     # ReactDOM entry (BrowserRouter + Provider)
-│   └── index.css                    # Tailwind layers, scrollbars, helpers
-├── TechnoWallah_Executive_Presentation.pptx  # Generated deck for stakeholders
-├── vercel.json                      # SPA rewrite (all paths -> index.html)
-├── tailwind.config.js               # Brand tokens, shadows, keyframes
-├── vite.config.ts                   # Vite + React plugin, port 3000
-├── postcss.config.js                # Tailwind + Autoprefixer
-├── tsconfig.json
+│   │   ├── admin/                   # Overview, Students, Courses, Resources, Blogs, Progress tabs
+│   │   ├── auth/                    # ProtectedRoute guard
+│   │   ├── common/                  # DailyStreakCard, CourseLockedGate, UserAvatar, CourseSwitcher, etc.
+│   │   ├── layout/                  # Navbar, MobileNav, Footer
+│   │   ├── rag/                     # MockTestGenerator, MockTestRunner (3-strike CBT), History
+│   │   ├── roadmap/                 # ExamCurriculumVisualizer, StepCbtModal, VideoCard, VideoPlayer
+│   │   └── ugc-net/                 # Dedicated UGC-NET hub sections
+│   ├── context/                     # AuthContext, ThemeContext, NotificationContext
+│   ├── data/                        # Blueprints (36), examsData, completeExamDirectory (128), materials
+│   ├── lib/                         # blueprintApi, adminApi, ragApi, roadmapApi, personalization/*
+│   ├── pages/                       # Route page components
+│   ├── store/                       # Zustand stores (ragStore, roadmapStore)
+│   └── utils/                       # pdfResolver, youtubeThumb (YT-only CDN fallback)
+├── tests/
+│   ├── admin/                       # Admin RBAC & CRUD tests
+│   ├── auth/                        # Auth, CSRF, cookies, rate-limit & avatar tests
+│   ├── rag/                         # Provider & frontend CBT/RAG tests
+│   └── roadmap/                     # Blueprints, locking & backend roadmap tests
+├── Dockerfile                       # Multi-stage container (optional Ollama build arg)
+├── docker-compose.yml               # Local/VPS Docker stack with Ollama
+├── railway.json                     # Railway deploy & healthcheck config
+├── vercel.json                      # Redirects legacy static URL -> Railway
+├── DEPLOYMENT.md                    # Production Railway/Docker deployment guide
+├── CONTRIBUTING.md                  # Contribution workflow & PR checklist
+├── SECURITY.md                      # Security architecture & reporting policy
 └── package.json
 ```
 
@@ -227,137 +162,102 @@ technoedu/
 ## Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) **18+** (Vite 6 requirement)
-- [npm](https://www.npmjs.com/) (or yarn / pnpm)
+- **Node.js `>= 22.13`** (required for built-in `node:sqlite`)
+- **npm**
+- Optional: a [Gemini API key](https://aistudio.google.com/apikey) (recommended) or local [Ollama](https://ollama.com/) for RAG generation
 
-### Installation
+### Local Setup
 
 ```bash
-# 1. Clone the repository
+# 1. Clone and install
 git clone https://github.com/hrishikeshjh/technoedu.git
 cd technoedu
-
-# 2. Install dependencies
 npm install
 
-# 3. Start the development server (Vite, port 3000)
-npm run dev
-# -> http://localhost:3000
+# 2. Configure environment
+cp .env.example .env
+# Edit .env — at minimum leave defaults for local dev, or add Gemini/Google/Resend keys.
 
-# 4. Type-check + production build
+# 3. Run development server (Vite + API middleware on port 3000)
+npm run dev
+
+# 4. Build for production (runs tsc + vite build)
 npm run build
 
-# 5. Preview the production bundle locally
-npm run preview
+# 5. Start production server locally
+npm start
 ```
 
-> The `build` script runs `tsc` before `vite build`, so a failing type-check will fail the build — deploy safety is enforced locally and on Vercel.
+### Common Scripts
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start Vite dev server with live API middleware (`http://localhost:3000`) |
+| `npm run build` | Type-check (`tsc`) and build production bundle into `dist/` |
+| `npm start` | Run `node server/prodServer.mjs` serving `dist/` + `/api/*` |
+| `npm test` | Run Vitest suite (`tests/rag/frontend.test.tsx`, `tests/roadmap/*`) |
+| `npm run test:auth` | Run auth, CSRF, cookie, rate-limit & avatar tests |
+| `npm run test:admin` | Run admin RBAC & CRUD tests |
+| `node --test tests/roadmap/blueprints.test.mjs` | Verify all 36 blueprints & strict sequential lock rules |
+| `npm run test:rag:providers` | Verify Ollama / OpenAI-compatible provider layer |
+| `npm run rag:ingest` | Run full RAG ingestion pipeline (see [`docs/rag-ingestion.md`](./docs/rag-ingestion.md)) |
+| `npm run youtube:fetch:all` | Refresh curated lectures using `YOUTUBE_API_KEY` |
 
 ---
 
-## Deployment (Production)
+## Environment Variables
 
-TechnoEdu uses a local SQLite database, a local FAISS vector store and a local
-Ollama instance for RAG, so production needs a **persistent container host with
-a volume** (Railway, Fly.io, Render or a VPS) — not Vercel serverless.
+Copy [`.env.example`](./.env.example) to `.env` or configure in Railway. Never commit real secrets.
 
-See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for the recommended Railway setup, the
-included `Dockerfile` / `docker-compose.yml`, every environment variable and
-where to obtain it, and the post-deploy verification checklist.
-
----
-
-## Extending the Data
-
-All catalog content lives in typed static modules — no backend required. Add entries to the arrays and the UI updates automatically.
-
-| To add... | Edit | Type (in `src/types/index.ts`) |
-| :--- | :--- | :--- |
-| An examination | `src/data/examsData.ts` | `ExamInfo` |
-| An open platform | `src/data/platformsData.ts` | `LearningPlatformInfo` |
-| A library document | `src/data/studyMaterialData.ts` | `StudyMaterialItem` |
-
-Common patterns:
-- **Exam slugs** (`id`) are lower-case kebab words (`upsc`, `wbcs`, `digital sat` codes match via short code too) — they form the URL at `/exams/:id`.
-- **Topic resources** (`ExamTopicResource`) power the roadmap section; keep `isFreeOpenSource: true` only for genuinely free, license-verified sources.
-- **Category strings** must match the exported category arrays:
-  - `examCategories` = `['All', 'Study Abroad', 'Government', 'Law & Entrance']`
-  - `materialCategories` = the 7 library categories (+ `'All'`).
-- Every outbound `url` should point to an official or openly licensed archive (UPSC/NTA, NCERT, NPTEL/SWAYAM, MIT OCW, OpenStax, ETS, Khan Academy, etc.).
-
-> Note: the `ExamCategoryType` union declares six possible categories, but the current catalog uses three (`Study Abroad`, `Government`, `Law & Entrance`). Extending coverage to Engineering, Medical, or Management only requires adding data + the category label.
+| Variable | Scope | Required in Prod | Description |
+| :--- | :--- | :---: | :--- |
+| `NODE_ENV` | Server | Yes (`production`) | Enables `__Host-` secure cookies, HSTS, strict env checks |
+| `PORT` | Server | Optional (`3000`) | HTTP listening port |
+| `APP_URL` / `VITE_APP_URL` | Server / Public | Yes | Public HTTPS origin for CORS, CSRF, and reset links |
+| `AUTH_SESSION_SECRET` | Server | Yes | 64-char random hex (`openssl rand -hex 32`) HMAC pepper |
+| `EMAIL_PROVIDER_API_KEY` / `EMAIL_FROM` | Server | Yes | Resend-compatible API key and verified sender address |
+| `ADMIN_EMAILS` | Server | Optional | Comma-separated verified emails auto-promoted to `admin` |
+| `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID` | Server / Public | Optional | Google OAuth 2.0 Web Client ID |
+| `TECHNOEDU_DB_PATH` | Server | Recommended | Persistent SQLite file path (e.g. `/data/technoedu.db`) |
+| `RAG_OPENAI_BASE_URL` / `RAG_OPENAI_API_KEY` | Server | Recommended | OpenAI-compatible API endpoint/key (e.g. Gemini) |
+| `RAG_LLM_API_MODEL` / `RAG_EMBEDDING_API_MODEL` | Server | Optional | e.g. `gemini-3.5-flash-lite` + `gemini-embedding-001` |
+| `RAG_EMBEDDING_API_MAX_INPUTS_PER_MINUTE` | Server | Optional (`90`) | Client-side rolling-window embedding rate throttle |
+| `RAG_VECTOR_STORE_PATH` | Server | Optional | Path to FAISS index directory (default `./data/vectorstore`) |
+| `YOUTUBE_API_KEY` | Server | Optional | Live YouTube Data API v3 fetch (falls back to curated bank) |
+| `CLOUDFLARE_ACCOUNT_ID`, `R2_*` | Server / Public | Optional | Cloudflare R2 storage & CDN URLs for blogs |
 
 ---
 
-## Tooling & Scripts
+## Deployment
 
-- **`scripts/generate_ppt.py`** — regenerates `TechnoWallah_Executive_Presentation.pptx` (the stakeholder/executive dossier). Requires Python and `python-pptx`:
-  ```bash
-  pip install python-pptx
-  python scripts/generate_ppt.py
-  ```
-- The deck documents problem statement, input/output screens, access protocol, rollout milestones, and technical architecture — useful for institutional review/NAAC–NIRF evidence.
+TechnoEdu is stateful (**SQLite + FAISS on disk**), so it runs on a persistent container host with a mounted volume — currently **Railway** at [`https://technoedu-production.up.railway.app`](https://technoedu-production.up.railway.app) (`vercel.json` permanently redirects the legacy static host to Railway).
+
+See **[`DEPLOYMENT.md`](./DEPLOYMENT.md)** for full Railway + Docker Compose setup, volume mounts (`/data`), RAG ingestion over SSH, and post-deploy verification.
 
 ---
 
-## Contributing
+## Documentation
 
-Contributions that expand exam mappings, verify question banks, fix links, or index new OERs are welcome.
-
-1. Fork the project.
-2. Create a feature branch: `git checkout -b feature/AddExamResource`.
-3. Follow the existing data patterns (see [Extending the Data](#extending-the-data)).
-4. Commit your changes: `git commit -m "Add open resources for GATE examinations"` and push.
-5. Open a Pull Request.
-
-**Review checklist for pull requests:**
-- [ ] Links point to official/verified open sources only.
-- [ ] License types are truthful (CC BY / public domain / government distribution).
-- [ ] `npm run build` passes (TypeScript is strict-clean).
-- [ ] Mobile layout verified (dock nav, drawer search, filter chips).
-
----
-
-## Accessibility & Performance
-
-- 44px minimum touch-target sizes with an explicit opt-out utility (`no-min-touch`) for decorative inline chips.
-- Semantic landmarks and descriptive ARIA on navigation toggles; high-contrast brand palette.
-- Emoji-free UI and documentation; system font stack avoids non-native font payloads.
-- Zero third-party trackers, zero analytics, zero data capture — the entire catalog is static, so it loads fast and scales to zero requests on idle.
+| Document | Contents |
+| :--- | :--- |
+| [`docs/backend.md`](./docs/backend.md) | Complete backend architecture, security model, DB tables, streaks, blueprints & RAG |
+| [`docs/api-reference.md`](./docs/api-reference.md) | Every `/api/*` endpoint grouped by domain with auth & access rules |
+| [`docs/rag-ingestion.md`](./docs/rag-ingestion.md) | Chunking, embedding, `--resume`, and ingestion scripts |
+| [`docs/rag-phase3.md`](./docs/rag-phase3.md) | Hybrid retrieval, reranking, compression, caching & streaming |
+| [`docs/roadmap-videos.md`](./docs/roadmap-videos.md) | YouTube lecture mapping, quality scoring & watch-progress locking |
+| [`DEPLOYMENT.md`](./DEPLOYMENT.md) | Production Railway/Docker deployment guide |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to contribute, add exams/blueprints, and pass checks |
+| [`SECURITY.md`](./SECURITY.md) | Security architecture and vulnerability reporting |
 
 ---
 
 ## License & Attribution
 
-- **Source code:** This repository is currently a closed/unreleased institutional project. If/when published as open source, the code is intended to be released under the [MIT License](LICENSE).
-- **Educational content & links:** All courseware, textbook links, and government question papers remain the property of their originating open platforms (NPTEL, MIT OCW, NCERT, OpenStax, ETS, UPSC, NTA, etc.), indexed under Open Educational Resources (OER) fair-educational-use guidelines. End users must respect each platform's individual terms (CC BY, CC BY-NC-SA, or public government distribution).
-
----
+- **Source code:** Private/institutional project (intended for MIT if published openly).
+- **Educational content & outbound links:** All textbooks, lecture series, and official question papers remain the property of their respective providers (NCERT, NPTEL/SWAYAM, MIT OCW, OpenStax, Khan Academy, ETS, UPSC, NTA, WBPSC, etc.) under their own open licenses or public distribution terms.
 
 <div align="center">
 
-**Non-commercial, open-access public knowledge repository.**
-
-Built for students, lifelong learners, and competitive exam aspirants everywhere.
+**Built for focused, distraction-free, accessible competitive exam preparation.**
 
 </div>
-
-
-## Environment Variables
-
-Copy `.env.example` to `.env` (or `.env.local`) and configure the required values. Never commit `.env` or `.env.local` to Git.
-
-| Variable | Visibility | Required | Description |
-| --- | --- | --- | --- |
-| `VITE_APP_URL` / `APP_URL` | Public / Server | **Required in production** | Public origin used for CORS, CSRF and password reset links |
-| `VITE_API_BASE_URL` | Public | Optional | Custom API origin (leave empty for same-origin `/api`) |
-| `NODE_ENV` | Server | Optional (`development` / `production`) | Runtime environment mode |
-| `PORT` | Server | Optional (default `3000`) | Server port for `npm start` and `vite` |
-| `AUTH_SESSION_SECRET` | Server-only | **Required in production** | 64-character random hex secret (HMAC pepper for session/OTP/reset tokens) |
-| `VITE_GOOGLE_CLIENT_ID` | Public | Optional | Google OAuth 2.0 Web Client ID for browser sign-in |
-| `GOOGLE_CLIENT_ID` | Server-only | Optional | Google OAuth 2.0 Client ID for server token verification |
-| `EMAIL_PROVIDER_API_KEY` | Server-only | **Required in production** | Resend-compatible API key for email verification & password resets |
-| `EMAIL_FROM` | Server-only | **Required in production** | Verified sender email address |
-| `TECHNOEDU_DB_PATH` | Server-only | Optional | Path to persistent SQLite database file (required on ephemeral hosts) |
-| `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Server-only | Optional | Cloudflare R2 storage credentials |
-| `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `VITE_R2_PUBLIC_URL`, `VITE_R2_BLOGS_BASE_URL` | Server / Public | Optional | Cloudflare R2 bucket and public CDN URLs |
