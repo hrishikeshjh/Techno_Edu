@@ -101,6 +101,14 @@ export const ExamDetailPage: React.FC = () => {
 
             {/* Quick Action Box */}
             <div className="bg-slate-50 dark:bg-[#0E1015] border border-slate-200 dark:border-[#252932] rounded-xl p-4 shrink-0 flex flex-col gap-2.5 min-w-[220px]">
+              <Link
+                to={`/roadmaps/${encodeURIComponent(exam.id)}`}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition-all"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Visual Roadmap &amp; Curriculum</span>
+              </Link>
+
               <a
                 href={exam.officialPortalUrl}
                 target="_blank"

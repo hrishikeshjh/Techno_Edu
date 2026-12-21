@@ -160,6 +160,8 @@ const AppShell: React.FC = () => {
               <Route path="/roadmap/:examId/node/:nodeId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
               <Route path="/roadmaps" element={<ProtectedRoute><RoadmapsDirectoryPage /></ProtectedRoute>} />
               <Route path="/roadmaps/:examId" element={<ProtectedRoute><ExamBlueprintPage /></ProtectedRoute>} />
+              <Route path="/roadmaps/:examId/curriculum" element={<ProtectedRoute><ExamBlueprintPage /></ProtectedRoute>} />
+              <Route path="/exams/:examId/roadmap" element={<ProtectedRoute><ExamBlueprintPage /></ProtectedRoute>} />
               <Route path="/watch/:videoId" element={<ProtectedRoute><WatchPage /></ProtectedRoute>} />
 
               {/* Protected Educational Directories & Resources */}

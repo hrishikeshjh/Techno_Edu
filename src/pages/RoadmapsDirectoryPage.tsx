@@ -205,7 +205,7 @@ export const RoadmapsDirectoryPage: React.FC = () => {
                             )}
                           </span>
                           <span className="text-brand-red font-bold inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                            Open Map <ArrowRight className="w-3.5 h-3.5" />
+                            Full Map &amp; Syllabus <ArrowRight className="w-3.5 h-3.5" />
                           </span>
                         </div>
                         <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#1E222B] overflow-hidden">

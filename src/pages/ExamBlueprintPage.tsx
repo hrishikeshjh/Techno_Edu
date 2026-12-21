@@ -25,6 +25,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { StepCbtModal } from '../components/roadmap/StepCbtModal';
+import { RoadmapFlowMap, TotalCurriculumMap } from '../components/roadmap/ExamCurriculumVisualizer';
 
 export const ExamBlueprintPage: React.FC = () => {
   const { examId = '' } = useParams<{ examId: string }>();
@@ -106,7 +107,7 @@ export const ExamBlueprintPage: React.FC = () => {
   const activeStep = blueprint.steps.find((s) => s.id === selectedStepId) || blueprint.steps[0];
   const activeState = getStepState(activeStep.id);
 
-  const handleSelectStep = (step: BlueprintStep) => {
+  const handleSelectStep = (step: BlueprintStep, scrollToWorkspace = false) => {
     const st = getStepState(step.id);
     if (st && !st.unlocked) {
       setNotice(
@@ -117,6 +118,9 @@ export const ExamBlueprintPage: React.FC = () => {
     }
     setNotice(null);
     setSelectedStepId(step.id);
+    if (scrollToWorkspace && typeof document !== 'undefined') {
+      document.getElementById('active-step-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleToggleChecklist = async (step: BlueprintStep, taskIndex: number) => {
@@ -245,19 +249,38 @@ export const ExamBlueprintPage: React.FC = () => {
             {blueprint.sectionalLockNote ? ` — ${blueprint.sectionalLockNote}` : ''}
           </p>
 
-          {/* Overall Progress Bar */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-bold">
-              <span>Your Journey Progress</span>
-              <span className="text-emerald-600 dark:text-emerald-400">
-                {progress?.passedSteps || 0} / {blueprint.steps.length} Steps Passed ({progress?.progressPercent || 0}%)
-              </span>
+          {/* Overall Progress Bar + Quick Section Jump Pills */}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span>Your Journey Progress</span>
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  {progress?.passedSteps || 0} / {blueprint.steps.length} Steps Passed ({progress?.progressPercent || 0}%)
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full bg-slate-100 dark:bg-[#1E222B] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-brand-red to-emerald-500 transition-all duration-500"
+                  style={{ width: `${progress?.progressPercent || 0}%` }}
+                />
+              </div>
             </div>
-            <div className="h-2.5 rounded-full bg-slate-100 dark:bg-[#1E222B] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-brand-red to-emerald-500 transition-all duration-500"
-                style={{ width: `${progress?.progressPercent || 0}%` }}
-              />
+
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-bold">
+              {[
+                { id: 'roadmap-flow-map', label: '🗺️ Whole Roadmap' },
+                { id: 'active-step-workspace', label: '✅ Active Step & CBT' },
+                { id: 'total-curriculum', label: '📚 Total Curriculum' },
+                { id: 'free-resources', label: '🎁 Free Sources' },
+              ].map((pill) => (
+                <a
+                  key={pill.id}
+                  href={`#${pill.id}`}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#15171C] hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-brand-red border border-slate-200/80 dark:border-[#252932] transition-colors"
+                >
+                  {pill.label}
+                </a>
+              ))}
             </div>
           </div>
         </div>
@@ -273,8 +296,16 @@ export const ExamBlueprintPage: React.FC = () => {
           </div>
         )}
 
+        {/* Full Visual End-to-End Roadmap Diagram */}
+        <RoadmapFlowMap
+          blueprint={blueprint}
+          getStepState={getStepState}
+          activeStepId={activeStep.id}
+          onSelectStep={(step) => handleSelectStep(step, true)}
+        />
+
         {/* Main Stepping-Stone Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="active-step-workspace" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-24">
           {/* Left: Vertical Locked Stepping-Stone Map (5 cols) */}
           <div className="lg:col-span-5 bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-5 space-y-3 shadow-sm">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
@@ -519,6 +550,13 @@ export const ExamBlueprintPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Total Curriculum Visualization & Free Resources */}
+        <TotalCurriculumMap
+          blueprint={blueprint}
+          getStepState={getStepState}
+          onSelectStep={(step) => handleSelectStep(step, true)}
+        />
       </div>
 
       {/* Proctored CBT Checkpoint Modal */}
