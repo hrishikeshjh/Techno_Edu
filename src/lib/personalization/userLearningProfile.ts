@@ -128,6 +128,19 @@ export interface DashboardData {
     averageAccuracy: string | null;
     hasRealAttemptData: boolean;
   };
+  streak?: {
+    currentStreak: number;
+    longestStreak: number;
+    totalStars: number;
+    activeToday: boolean;
+    last7Days: {
+      date: string;
+      label: string;
+      active: boolean;
+      isToday?: boolean;
+    }[];
+    milestoneNext: number;
+  };
 }
 
 // ── API CLIENT HELPERS ────────────────────────────────────────────────────────
@@ -237,6 +250,17 @@ export async function recordProgressApi(courseId: string, resourceId: string, st
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || 'Failed to record progress');
+  }
+  return res.json();
+}
+
+export async function fetchStreak(token?: string | null) {
+  const res = await fetch(`${API_BASE}/streak`, {
+    credentials: 'include',
+    headers: getAuthHeaders(token),
+  });
+  if (!res.ok) {
+    throw new Error('Failed to fetch streak');
   }
   return res.json();
 }

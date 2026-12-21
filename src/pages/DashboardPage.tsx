@@ -29,9 +29,12 @@ import {
   Check,
   Sparkles,
   History,
+  Star,
 } from 'lucide-react';
 import { ProgressRing } from '../components/roadmap/ProgressRing';
+import { DailyStreakCard } from '../components/common/DailyStreakCard';
 import { formatDurationSeconds } from '../lib/roadmapApi';
+import { getYouTubeThumbnailUrl, handleYouTubeThumbnailError } from '../utils/youtubeThumb';
 import { useRagStore } from '../store/ragStore';
 
 export const DashboardPage: React.FC = () => {
@@ -211,6 +214,14 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200">
                   Daily: {data.learningProfile.dailyStudyAvailability}
                 </span>
+                {data.streak && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                    <span>
+                      {data.streak.currentStreak}-Day Streak · {data.streak.totalStars} ★
+                    </span>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -241,6 +252,9 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Daily Star Streak */}
+        <DailyStreakCard streak={data.streak} />
 
         {/* =====================================================================
             2. CONTINUE LEARNING & STUDY PLANNER (2-column layout)
@@ -277,7 +291,13 @@ export const DashboardPage: React.FC = () => {
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#15171C] border border-slate-200 dark:border-[#252932] mb-4">
                   <div className="flex items-start gap-3.5">
                     <img
-                      src={data.roadmapSummary.nextVideo.thumbnail}
+                      src={getYouTubeThumbnailUrl(
+                        data.roadmapSummary.nextVideo.videoId,
+                        data.roadmapSummary.nextVideo.thumbnail
+                      )}
+                      onError={(e) =>
+                        handleYouTubeThumbnailError(e, data.roadmapSummary?.nextVideo?.videoId)
+                      }
                       alt={data.roadmapSummary.nextVideo.title}
                       className="w-24 h-14 rounded-xl object-cover shrink-0 bg-slate-900"
                     />
@@ -655,7 +675,8 @@ export const DashboardPage: React.FC = () => {
                   >
                     <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-900">
                       <img
-                        src={vid.thumbnailUrl}
+                        src={getYouTubeThumbnailUrl(vid.id, vid.thumbnailUrl)}
+                        onError={(e) => handleYouTubeThumbnailError(e, vid.id)}
                         alt={vid.title}
                         loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform"

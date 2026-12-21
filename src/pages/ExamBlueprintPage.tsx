@@ -23,6 +23,8 @@ import {
   type BlueprintStepProgress,
 } from '../lib/blueprintApi';
 import { useAuth } from '../context/AuthContext';
+import { isExamAllowedForUser } from '../lib/personalization/enrollmentScope';
+import { CourseLockedGate } from '../components/common/CourseLockedGate';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { StepCbtModal } from '../components/roadmap/StepCbtModal';
 import { RoadmapFlowMap, TotalCurriculumMap } from '../components/roadmap/ExamCurriculumVisualizer';
@@ -30,8 +32,14 @@ import { RoadmapFlowMap, TotalCurriculumMap } from '../components/roadmap/ExamCu
 export const ExamBlueprintPage: React.FC = () => {
   const { examId = '' } = useParams<{ examId: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, enrollments, activeCourseId } = useAuth();
   const blueprint = getExamBlueprint(examId);
+  const isAllowed = isExamAllowedForUser(blueprint?.examId || examId, {
+    isAuthenticated,
+    user,
+    enrollments,
+    activeCourseId,
+  });
 
   const [progress, setProgress] = useState<BlueprintExamProgress | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
@@ -53,7 +61,7 @@ export const ExamBlueprintPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!blueprint) return;
+    if (!blueprint || !isAllowed) return;
     fetchBlueprintProgress(blueprint.examId)
       .then((prog) => {
         setProgress(prog);
@@ -85,7 +93,7 @@ export const ExamBlueprintPage: React.FC = () => {
         setProgress(fallback);
         setSelectedStepId(blueprint.steps[0]?.id || null);
       });
-  }, [blueprint, applyInitialSelection]);
+  }, [blueprint, isAllowed, applyInitialSelection]);
 
   if (!blueprint) {
     return (
@@ -99,6 +107,10 @@ export const ExamBlueprintPage: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (!isAllowed) {
+    return <CourseLockedGate requestedName={blueprint.name} activeCourseId={activeCourseId} />;
   }
 
   const getStepState = (stepId: string): BlueprintStepProgress | undefined =>

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Lock, Play, Star, Unlock } from 'lucide-react';
 import type { VideoProgress } from '../../types/roadmap';
 import { formatCompactViews, formatDurationSeconds } from '../../lib/roadmapApi';
+import { getYouTubeThumbnailUrl, handleYouTubeThumbnailError } from '../../utils/youtubeThumb';
 import { ProgressRing } from './ProgressRing';
 import { LockOverlay } from './LockOverlay';
 
@@ -60,7 +61,8 @@ export const VideoCard: React.FC<VideoCardProps> = ({
       {/* Thumbnail + Lock Overlay */}
       <div className="relative aspect-video bg-slate-900 overflow-hidden">
         <img
-          src={video.thumbnail || `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`}
+          src={getYouTubeThumbnailUrl(video.videoId, video.thumbnail)}
+          onError={(e) => handleYouTubeThumbnailError(e, video.videoId)}
           alt={video.title}
           loading="lazy"
           className={`w-full h-full object-cover transition-transform duration-300 ${

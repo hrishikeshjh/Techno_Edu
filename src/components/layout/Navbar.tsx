@@ -21,15 +21,19 @@ import { examsData } from '../../data/examsData';
 import { useBlogPosts } from '../../data/blogData';
 import { useAuth, getStoredToken } from '../../context/AuthContext';
 import { getCourseNavigation, getCourseNavMenus } from '../../lib/personalization/navigationConfig';
+import { isExamAllowedForUser } from '../../lib/personalization/enrollmentScope';
+import { fetchStreak } from '../../lib/personalization/userLearningProfile';
 import { CourseSwitcher } from '../common/CourseSwitcher';
+import { DailyStreakCard, type DailyStreakData } from '../common/DailyStreakCard';
 import { UserMenu } from '../common/UserMenu';
 import { UserAvatar } from '../common/UserAvatar';
 import { COURSE_CONFIGS } from '../../lib/personalization/courseConfig';
 import { useSwipeGesture, useThrottledScroll } from '../../hooks/useMotion';
 
 export const Navbar: React.FC = () => {
-  const { user, isAuthenticated, activeCourseId, logout } = useAuth();
+  const { user, isAuthenticated, activeCourseId, enrollments, logout } = useAuth();
   const blogPosts = useBlogPosts();
+  const [streak, setStreak] = useState<DailyStreakData | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,6 +107,23 @@ export const Navbar: React.FC = () => {
     onSwipeLeft: () => setMobileMenuOpen(false),
   });
 
+  // Fetch user's star-based daily streak when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setStreak(null);
+      return;
+    }
+    let cancelled = false;
+    fetchStreak()
+      .then((res) => {
+        if (!cancelled) setStreak(res?.streak || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, location.pathname]);
+
   // Course-aware search effect (authenticated only)
   useEffect(() => {
     if (!isAuthenticated || !searchQuery.trim()) {
@@ -139,9 +160,10 @@ export const Navbar: React.FC = () => {
       : examsData
           .filter(
             (exam) =>
-              exam.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              exam.shortCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              exam.popularTopics.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()))
+              isExamAllowedForUser(exam.id, { isAuthenticated, user, enrollments, activeCourseId }) &&
+              (exam.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                exam.shortCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                exam.popularTopics.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())))
           )
           .slice(0, 4);
 
@@ -482,7 +504,12 @@ export const Navbar: React.FC = () => {
             </div>
             )}
 
-            {/* Course Switcher (Desktop - Authenticated Only) */}
+            {/* Daily Star Streak + Course Switcher (Desktop - Authenticated Only) */}
+            {isAuthenticated && streak && (
+              <Link to="/dashboard" className="hidden sm:inline-flex hover:opacity-90 transition-opacity">
+                <DailyStreakCard streak={streak} compact />
+              </Link>
+            )}
             {isAuthenticated && (
               <div className="hidden sm:block">
                 <CourseSwitcher compact />

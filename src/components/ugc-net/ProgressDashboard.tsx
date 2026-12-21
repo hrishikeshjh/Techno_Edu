@@ -2,7 +2,7 @@ import React from 'react';
 import { 
   BarChart2, 
   CheckCircle2, 
-  Flame, 
+  Star,
   Target, 
   Award, 
   RotateCcw,
@@ -282,10 +282,10 @@ export const ProgressDashboard: React.FC<ProgressDashboardProps> = ({
               <div>
                 <div className="flex items-center justify-between text-xs font-bold text-slate-400 dark:text-[#7F8795] mb-2">
                   <span className="flex items-center gap-1.5">
-                    <Flame className="w-3.5 h-3.5 text-orange-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                     Consistency
                   </span>
-                  <span className="text-[10px] text-orange-600 font-bold">Active</span>
+                  <span className="text-[10px] text-amber-600 font-bold">Active</span>
                 </div>
                 <div className="text-2xl font-black text-slate-900 dark:text-[#F8FAFC] mb-1 flex items-center gap-2">
                   <span>{studyStreakDays}</span>

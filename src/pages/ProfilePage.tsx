@@ -1,8 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { COURSE_CONFIGS } from '../lib/personalization/courseConfig';
+import { fetchStreak } from '../lib/personalization/userLearningProfile';
 import { Breadcrumb } from '../components/common/Breadcrumb';
+import { DailyStreakCard, type DailyStreakData } from '../components/common/DailyStreakCard';
 import { UserAvatar } from '../components/common/UserAvatar';
 import {
   Camera,
@@ -54,6 +56,14 @@ export const ProfilePage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUpdatingPhoto, setIsUpdatingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [streak, setStreak] = useState<DailyStreakData | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetchStreak()
+      .then((res) => setStreak(res?.streak || null))
+      .catch(() => {});
+  }, [isAuthenticated]);
 
   if (isLoading) {
     return (
@@ -202,6 +212,9 @@ export const ProfilePage: React.FC = () => {
             </Link>
           </div>
         </div>
+
+        {/* Daily Star Streak */}
+        <DailyStreakCard streak={streak} />
 
         {/* 2-Column Info Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

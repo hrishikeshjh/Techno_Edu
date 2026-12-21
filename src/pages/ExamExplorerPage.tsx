@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { useSearchParams, Link, Navigate } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { isAdminRole, isExamAllowedForUser, getEnrolledCourseIds } from '../lib/personalization/enrollmentScope';
+import { COURSE_CONFIGS } from '../lib/personalization/courseConfig';
 import {
   Search,
   Filter,
@@ -10,6 +12,7 @@ import {
   ChevronRight,
   Landmark,
   Scale,
+  Settings,
 } from 'lucide-react';
 import { examsData, examCategories } from '../data/examsData';
 import { ExamInfo } from '../types';
@@ -26,7 +29,7 @@ const categoryIcon: Record<string, React.ReactNode> = {
 };
 
 export const ExamExplorerPage: React.FC = () => {
-  const { isAuthenticated, activeCourseId } = useAuth();
+  const { isAuthenticated, activeCourseId, user, enrollments } = useAuth();
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || 'All';
   const initialSearch = searchParams.get('search') || '';
@@ -34,8 +37,27 @@ export const ExamExplorerPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
 
+  const isScoped = isAuthenticated && !isAdminRole(user);
+
+  const scopedExams = useMemo(() => {
+    if (!isScoped) return examsData;
+    return examsData.filter((exam) =>
+      isExamAllowedForUser(exam.id, { isAuthenticated, user, enrollments, activeCourseId })
+    );
+  }, [isScoped, isAuthenticated, user, enrollments, activeCourseId]);
+
+  const missingEnrolledConfigs = useMemo(() => {
+    if (!isScoped) return [];
+    const present = new Set(scopedExams.map((e) => e.id.toLowerCase()));
+    const enrolled = getEnrolledCourseIds(enrollments, activeCourseId);
+    return Array.from(enrolled)
+      .filter((cid) => !present.has(cid) && !(cid === 'upsc-cse' && present.has('upsc')))
+      .map((cid) => COURSE_CONFIGS[cid])
+      .filter(Boolean);
+  }, [isScoped, scopedExams, enrollments, activeCourseId]);
+
   const filteredExams = useMemo(() => {
-    return examsData.filter((exam: ExamInfo) => {
+    return scopedExams.filter((exam: ExamInfo) => {
       const matchesCat = selectedCategory === 'All' || exam.category === selectedCategory;
       const matchesSearch = searchQuery === '' ||
         exam.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -46,11 +68,7 @@ export const ExamExplorerPage: React.FC = () => {
 
       return matchesCat && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
-
-  if (isAuthenticated && activeCourseId === 'ugc-net') {
-    return <Navigate to="/exams/ugc-net" replace />;
-  }
+  }, [scopedExams, selectedCategory, searchQuery]);
 
   return (
     <div
@@ -67,14 +85,25 @@ export const ExamExplorerPage: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-[#F8FAFC] tracking-tight">
-                All Major Examinations
+                {isScoped ? 'My Enrolled Examinations' : 'All Major Examinations'}
               </h1>
               <p className="mt-2 text-slate-500 dark:text-[#A7AFBD] max-w-3xl text-xs sm:text-base leading-relaxed">
-                Official syllabi, open-source study platforms, and verified PYQs for every competitive examination.
+                {isScoped
+                  ? 'Only the examinations you signed up for are visible here. Enroll in additional courses anytime in Learning Settings.'
+                  : 'Official syllabi, open-source study platforms, and verified PYQs for every competitive examination.'}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
+              {isScoped && (
+                <Link
+                  to="/settings/learning"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#252932] bg-slate-50 dark:bg-[#111318] text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:border-brand-red/40 transition-all"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>Manage Courses</span>
+                </Link>
+              )}
               <Link
                 to="/library"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-darkred text-white text-xs sm:text-sm font-semibold shadow-sm transition-all"
@@ -85,6 +114,45 @@ export const ExamExplorerPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Enrolled flagship courses that live in blueprints / course hubs */}
+        {missingEnrolledConfigs.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+            {missingEnrolledConfigs.map((cfg) => (
+              <div
+                key={cfg.id}
+                className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-sm"
+              >
+                <div>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white">
+                    {cfg.shortCode}
+                  </span>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-[#F8FAFC] mt-2">
+                    {cfg.name}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-[#A7AFBD] mt-1 leading-relaxed">
+                    {cfg.description}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100 dark:border-[#252932]">
+                  <Link
+                    to={`/roadmaps/${encodeURIComponent(cfg.id)}`}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-red hover:bg-brand-darkred text-white text-xs font-semibold"
+                  >
+                    <span>Visual Roadmap &amp; Curriculum</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    to={`/courses/${encodeURIComponent(cfg.slug)}`}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-200 dark:border-[#252932] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-red/40"
+                  >
+                    <span>Open Course Hub</span>
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Search & Category Filter Bar */}
         <div className="bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-2xl p-3.5 sm:p-5 mb-8 shadow-sm">

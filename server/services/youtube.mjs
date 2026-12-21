@@ -447,10 +447,10 @@ export async function fetchPlaylistVideos({
 const CURATED_LECTURE_BANK = [
   // ── JEE Main & Advanced: Physics (Thermodynamics, Electrostatics, Rotational, Mechanics) ──
   {
-    id: '2Z1690hW29M',
-    title: 'Thermodynamics & Kinetic Theory of Gases — Complete Lecture',
+    id: 'JAvi2K_DbbI',
+    title: 'KTG & Thermodynamics in One Shot: All Concepts & PYQs (JEE Main & Advanced)',
     description: 'First & second laws of thermodynamics, isothermal/adiabatic processes, Carnot engine, and JEE PYQ derivations.',
-    channelTitle: 'Physics Wallah',
+    channelTitle: 'JEE Wallah',
     durationSeconds: 3840,
     viewCount: 1850000,
     likeCount: 74000,
@@ -461,9 +461,9 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'thermodynamics', 'carnot', 'jee', 'neet', 'ktg'],
   },
   {
-    id: '4i1A_2p0gWw',
-    title: 'MIT 8.01SC: First Law of Thermodynamics & PV Diagrams',
-    description: 'MIT OpenCourseWare classical thermodynamics lecture covering work, internal energy, heat capacities Cp and Cv.',
+    id: 'unTWUTwum1s',
+    title: 'MIT Thermodynamics Lecture 1: Systems, State & First Law of Thermodynamics',
+    description: 'MIT OpenCourseWare classical thermodynamics lecture covering work, internal energy, and the first law.',
     channelTitle: 'MIT OpenCourseWare',
     channelId: 'UCEBb1b_L6zDS3xTUrIALZOw',
     durationSeconds: 2940,
@@ -476,10 +476,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'thermodynamics', 'mit ocw', 'first law', 'jee'],
   },
   {
-    id: 'k_t88q5wV4I',
-    title: 'Second Law of Thermodynamics, Entropy & Heat Engines (NPTEL)',
-    description: 'IIT Madras NPTEL lecture on reversible cycles, Clausius inequality, and entropy change calculations.',
-    channelTitle: 'NPTEL',
+    id: 'YrPGkdRJV8Y',
+    title: 'Laws of Thermodynamics & Entropy (NPTEL IIT Guwahati)',
+    description: 'NPTEL lecture on reversible cycles, Clausius inequality, and entropy change calculations.',
+    channelTitle: 'NPTEL IIT Guwahati',
     channelId: 'UC640y4UvDAlya_WOj5U4pfA',
     durationSeconds: 3320,
     viewCount: 640000,
@@ -491,10 +491,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'thermodynamics', 'entropy', 'nptel', 'jee', 'gate'],
   },
   {
-    id: 'O7H2o2kZ8-U',
-    title: 'Thermodynamics Problem Solving & JEE Advanced Marathon',
-    description: 'Polytropic processes, cyclic graphs (P-V, V-T, P-T) conversions, and high-yield numericals for JEE.',
-    channelTitle: 'Unacademy JEE',
+    id: '30QfqDIx4Hg',
+    title: 'Kinetic Theory & Thermodynamics One Shot: Complete Concepts & PYQs (JEE)',
+    description: 'Polytropic processes, cyclic graphs (P-V, V-T, P-T) conversions, and high-yield numericals for JEE Main.',
+    channelTitle: 'JEE Wallah',
     durationSeconds: 4320,
     viewCount: 780000,
     likeCount: 28000,
@@ -505,10 +505,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'thermodynamics', 'numericals', 'jee'],
   },
   {
-    id: 'k8Q89P_kE4k',
-    title: 'Gauss Law & Electric Flux — Deep Conceptual Lecture',
-    description: 'Symmetry applications of Gauss Law for spheres, cylinders, and infinite sheets with cavity problems.',
-    channelTitle: 'NPTEL',
+    id: 'g0pw6doIu6U',
+    title: 'Electric Field Lines, Electric Flux & Gauss Law (NPTEL IIT Madras)',
+    description: 'Symmetry applications of Gauss Law for spheres, cylinders, and infinite sheets with flux problems.',
+    channelTitle: 'NPTEL-NOC IITM',
     channelId: 'UC640y4UvDAlya_WOj5U4pfA',
     durationSeconds: 2650,
     viewCount: 540000,
@@ -520,10 +520,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'electrostatics', 'gauss law', 'jee', 'neet'],
   },
   {
-    id: 'yV7f_1bP2s8',
-    title: 'Rotational Dynamics: Moment of Inertia & Rolling Motion',
-    description: 'Parallel & perpendicular axes theorems, angular momentum conservation, and pure rolling on inclines.',
-    channelTitle: 'Khan Academy',
+    id: 'j9m7OcIB0-k',
+    title: 'Rotational Inertia & Moment of Inertia — NCERT Physics (Khan Academy India)',
+    description: 'Parallel & perpendicular axes intuition, rotational inertia, and torque fundamentals for JEE & NEET.',
+    channelTitle: 'Khan Academy India - English',
     channelId: 'UC4a-Gbdw7vOaccHmFo40b9g',
     durationSeconds: 2100,
     viewCount: 1120000,
@@ -535,9 +535,9 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['physics', 'rotational motion', 'mechanics', 'jee', 'neet'],
   },
   {
-    id: 'rfscVS0vtbw_calc1',
-    title: 'Differential Calculus: Limits, Continuity & L’Hôpital Rule Full Lecture',
-    description: 'Rigorous graphical intuition and JEE-level indeterminate form shortcuts.',
+    id: 'ryLdyDrBfvI',
+    title: 'MIT 18.01 Single Variable Calculus: Limits, Continuity & Derivatives (Lec 2)',
+    description: 'Rigorous graphical intuition for limits, continuity, and trigonometric derivatives.',
     channelTitle: 'MIT OpenCourseWare',
     channelId: 'UCEBb1b_L6zDS3xTUrIALZOw',
     durationSeconds: 3120,
@@ -638,10 +638,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['biology', 'photosynthesis', 'plant physiology', 'neet'],
   },
   {
-    id: 'b_p7z-5W6yY',
-    title: 'General Organic Chemistry (GOC) & Named Reactions Revision',
-    description: 'Inductive effect, resonance, hyperconjugation, carbocation stability, Aldol & Cannizzaro mechanisms.',
-    channelTitle: 'Organic Chemistry Tutor',
+    id: '9B5FGPDwX_E',
+    title: 'Resonance Structures & Organic Chemistry Hybrid Basics',
+    description: 'Curved arrows, resonance hybrids, formal charge stability, and organic chemistry fundamentals.',
+    channelTitle: 'The Organic Chemistry Tutor',
     durationSeconds: 3600,
     viewCount: 1950000,
     likeCount: 72000,
@@ -654,11 +654,10 @@ const CURATED_LECTURE_BANK = [
 
   // ── UGC-NET & JRF: Paper 1 & Paper 2 ──
   {
-    id: 'ugc_nptel_teach_1',
-    title: 'Teaching Aptitude & Pedagogy Models (Bloom Taxonomy & Gagné)',
-    description: 'Complete university-level lecture on teaching levels, learner-centric pedagogy, and formative vs summative evaluation.',
-    channelTitle: 'NPTEL',
-    channelId: 'UC640y4UvDAlya_WOj5U4pfA',
+    id: 'Wz31t8aaI8k',
+    title: 'Teaching Aptitude Fateh Marathon — UGC NET Paper 1 Unit 1',
+    description: 'Complete revision on teaching levels, Bloom taxonomy, learner-centric pedagogy, and evaluation systems.',
+    channelTitle: 'Commerce Net Achievers',
     durationSeconds: 2760,
     viewCount: 480000,
     likeCount: 18500,
@@ -669,10 +668,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['ugc-net', 'teaching aptitude', 'research aptitude', 'paper 1'],
   },
   {
-    id: 'ugc_comm_logic_1',
-    title: 'Indian Logic (Nyaya Pramanas & Hetvabhasa) + Communication Models',
-    description: 'Deep dive into Shannon-Weaver, Berlo SMCR, Anumana syllogisms, and Western Square of Opposition.',
-    channelTitle: 'Unacademy UGC NET',
+    id: '7ZW2fUhNH6Y',
+    title: 'UGC NET Paper 1 Indian Logic: Hetvabhasa & Pramanas Explained',
+    description: 'Classical Indian logic, Nyaya Pramanas, Hetvabhasa fallacies, and high-yield Paper 1 PYQs.',
+    channelTitle: 'JRFAdda',
     durationSeconds: 3240,
     viewCount: 520000,
     likeCount: 21000,
@@ -683,10 +682,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['ugc-net', 'indian logic', 'communication', 'paper 1'],
   },
   {
-    id: 'ugc_di_ict_1',
-    title: 'Data Interpretation & ICT Digital Initiatives (SWAYAM, NPTEL, NEP 2020)',
-    description: 'High-speed percentage/ratio DI methods paired with UGC-NET ICT and Higher Education commissions.',
-    channelTitle: 'PW UGC NET',
+    id: 'WYrLb1loJM4',
+    title: 'UGC NET Paper 1 Data Interpretation — Shortcuts & Practice',
+    description: 'High-speed percentage, ratio, and table/chart DI methods for UGC-NET Paper 1.',
+    channelTitle: 'Adda247 UGC NET',
     durationSeconds: 2880,
     viewCount: 410000,
     likeCount: 16200,
@@ -741,11 +740,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['gate', 'operating systems', 'cpu scheduling', 'gate smashers'],
   },
   {
-    id: 'pJ6qrCB8p4s',
-    title: 'Virtual Memory, Paging, Multi-Level Page Tables & TLB (GATE CS)',
-    description: 'Effective Memory Access Time (EMAT), page fault rate, Belady anomaly, and page replacement algorithms.',
-    channelTitle: 'NPTEL',
-    channelId: 'UC640y4UvDAlya_WOj5U4pfA',
+    id: 'o2_iCzS9-ZQ',
+    title: 'Virtual Memory, Page Faults & Memory Management (Operating Systems)',
+    description: 'Page tables, demand paging, page fault rate, and virtual memory significance for GATE CS.',
+    channelTitle: 'Gate Smashers',
     durationSeconds: 3180,
     viewCount: 980000,
     likeCount: 34000,
@@ -753,12 +751,12 @@ const CURATED_LECTURE_BANK = [
     subjectIds: ['gate-cs', 'ugc-p2-cs'],
     topicIds: ['operating-systems', 'virtual-memory'],
     roadmapNodeIds: ['gate-lvl-3'],
-    topicTags: ['gate', 'virtual memory', 'paging', 'os', 'nptel'],
+    topicTags: ['gate', 'virtual memory', 'paging', 'os', 'gate smashers'],
   },
   {
-    id: 'ABWxh1sqYII',
-    title: 'DBMS Normalization (1NF, 2NF, 3NF, BCNF) & Lossless Decomposition',
-    description: 'Finding candidate keys, closure of attributes, dependency preservation, and GATE PYQ walkthroughs.',
+    id: 'EGEwkad_llA',
+    title: 'All Normal Forms (1NF, 2NF, 3NF, BCNF, 4NF, 5NF) with Real Examples',
+    description: 'Complete normalization walkthrough covering candidate keys, decomposition, and GATE PYQ concepts.',
     channelTitle: 'Gate Smashers',
     durationSeconds: 2640,
     viewCount: 3200000,
@@ -787,11 +785,10 @@ const CURATED_LECTURE_BANK = [
 
   // ── UPSC Civil Services (CSE) ──
   {
-    id: 'upsc_polity_nptel_1',
-    title: 'Indian Constitutional Law: Preamble, Fundamental Rights & Basic Structure',
-    description: 'Comprehensive NPTEL lecture on Articles 12-35, Kesavananda Bharati doctrine, and judicial review.',
-    channelTitle: 'NPTEL',
-    channelId: 'UC640y4UvDAlya_WOj5U4pfA',
+    id: 'z7S3Kc7SvQs',
+    title: 'Fundamental Rights (Articles 13–18) — Indian Polity | Aarambh Batch',
+    description: 'Comprehensive lecture on Articles 13-18, judicial review, equality provisions, and constitutional doctrines.',
+    channelTitle: 'Drishti IAS',
     durationSeconds: 3360,
     viewCount: 860000,
     likeCount: 31000,
@@ -799,12 +796,12 @@ const CURATED_LECTURE_BANK = [
     subjectIds: ['upsc-polity'],
     topicIds: ['indian-polity-constitution'],
     roadmapNodeIds: ['upsc-lvl-1'],
-    topicTags: ['upsc', 'polity', 'constitution', 'fundamental rights', 'nptel'],
+    topicTags: ['upsc', 'polity', 'constitution', 'fundamental rights', 'drishti ias'],
   },
   {
-    id: 'upsc_parl_drishti_1',
-    title: 'Indian Parliament, Legislative Process & Parliamentary Committees',
-    description: 'Money Bills vs Financial Bills, Sessions of Parliament, Motions, and Zero Hour procedures.',
+    id: '53GH31TcYx0',
+    title: 'Parliamentary Privileges, Committees & Procedures — Indian Polity',
+    description: 'Legislative procedures, Parliamentary committees, privileges, and motions for UPSC Prelims & Mains.',
     channelTitle: 'Drishti IAS',
     durationSeconds: 2950,
     viewCount: 1240000,
@@ -816,10 +813,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['upsc', 'parliament', 'governance', 'drishti ias'],
   },
   {
-    id: 'upsc_hist_studyiq_1',
-    title: 'Modern Indian Freedom Struggle (1857–1947) Complete Marathon',
-    description: 'Revolt of 1857, INC sessions, Gandhian movements, Constitutional Acts (1909, 1919, 1935), and Independence.',
-    channelTitle: 'StudyIQ IAS',
+    id: '3GYkIKve9yc',
+    title: 'Complete Modern History of India: Freedom Struggle (1857–1947)',
+    description: 'Revolt of 1857, INC sessions, Gandhian movements, Constitutional Acts, and Independence.',
+    channelTitle: 'Dr Vipan Goyal StudyIQ',
     durationSeconds: 4500,
     viewCount: 2900000,
     likeCount: 115000,
@@ -830,10 +827,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['upsc', 'modern history', 'freedom struggle', 'studyiq'],
   },
   {
-    id: 'upsc_geo_monsoon_1',
-    title: 'Indian Monsoon Mechanism, Jet Streams, El Niño & Climate Classification',
-    description: 'ITCZ shift, Somali Jet, Indian Ocean Dipole, and Köppen climate zones for UPSC Prelims & Mains.',
-    channelTitle: 'Unacademy UPSC',
+    id: 'R1faR0PAviA',
+    title: 'Indian Monsoon Explained: Onset, IMD Criteria, El Niño & IOD',
+    description: 'ITCZ shift, monsoon onset, El Niño, Indian Ocean Dipole, and climatology for UPSC Prelims & Mains.',
+    channelTitle: 'Unacademy IAS: English',
     durationSeconds: 2700,
     viewCount: 1150000,
     likeCount: 42000,
@@ -844,10 +841,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['upsc', 'geography', 'monsoon', 'climatology'],
   },
   {
-    id: 'upsc_econ_budget_1',
-    title: 'Indian Economy, Fiscal Policy, Monetary Policy & RBI Tools',
-    description: 'GDP deflator, Repo/Reverse Repo, CRR, SLR, FRBM Act, and Union Budget analysis for UPSC.',
-    channelTitle: 'Drishti IAS',
+    id: 'nuoQ6OPdZio',
+    title: 'Complete Indian Economy — Fiscal Policy & Union Budget',
+    description: 'Fiscal policy objectives, receipts/expenditure, deficits, FRBM Act, and Union Budget analysis for UPSC.',
+    channelTitle: 'UPSC Wallah',
     durationSeconds: 3420,
     viewCount: 1680000,
     likeCount: 64000,
@@ -860,10 +857,10 @@ const CURATED_LECTURE_BANK = [
 
   // ── CUET & Computer Science & AI ──
   {
-    id: 'cuet_quant_1',
-    title: 'CUET General Test: Quantitative Aptitude & Logical Reasoning Full Course',
-    description: 'Percentages, Ratios, Profit & Loss, Coding-Decoding, Syllogisms, and Data Interpretation.',
-    channelTitle: 'Adda247',
+    id: 'UwoPXCd8sVI',
+    title: 'Complete CUET Quantitative Aptitude in One Shot (CUET GAT)',
+    description: 'Percentages, ratios, profit & loss, number systems, and aptitude drills for CUET General Test.',
+    channelTitle: 'Adda247 CUET',
     durationSeconds: 3100,
     viewCount: 740000,
     likeCount: 29000,
@@ -874,10 +871,10 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['cuet', 'general test', 'aptitude', 'reasoning'],
   },
   {
-    id: 'cuet_eng_1',
-    title: 'CUET Language & Reading Comprehension Mastery',
-    description: 'Inference passages, vocabulary, idioms, active/passive voice, and literary devices for CUET UG.',
-    channelTitle: 'Physics Wallah',
+    id: 'QcJdMwsFd6Y',
+    title: 'CUET English: Reading Comprehension in One Shot',
+    description: 'Inference passages, vocabulary, speed reading, and accuracy strategies for CUET UG English.',
+    channelTitle: 'Adda247 CUET',
     durationSeconds: 2450,
     viewCount: 620000,
     likeCount: 24000,
@@ -888,9 +885,9 @@ const CURATED_LECTURE_BANK = [
     topicTags: ['cuet', 'english', 'comprehension'],
   },
   {
-    id: 'cs_ai_mit_1',
-    title: 'MIT 6.006: Introduction to Algorithms & Data Structures',
-    description: 'MIT OpenCourseWare full lecture on binary trees, hashing, graph BFS/DFS, and shortest paths.',
+    id: 'HtSuA80QTyo',
+    title: 'MIT 6.006 Lecture 1: Algorithmic Thinking & Peak Finding',
+    description: 'MIT OpenCourseWare full lecture on algorithmic thinking, asymptotic complexity, and peak finding.',
     channelTitle: 'MIT OpenCourseWare',
     channelId: 'UCEBb1b_L6zDS3xTUrIALZOw',
     durationSeconds: 3060,
@@ -1133,14 +1130,90 @@ export function upsertYouTubeVideos(db, videos = []) {
   return { inserted, updated, totalProcessed: inserted + updated };
 }
 
+export const DEPRECATED_BROKEN_VIDEO_IDS = [
+  '2Z1690hW29M',
+  '4i1A_2p0gWw',
+  'k_t88q5wV4I',
+  'O7H2o2kZ8-U',
+  'k8Q89P_kE4k',
+  'yV7f_1bP2s8',
+  'rfscVS0vtbw_calc1',
+  'b_p7z-5W6yY',
+  'ugc_nptel_teach_1',
+  'ugc_comm_logic_1',
+  'ugc_di_ict_1',
+  'pJ6qrCB8p4s',
+  'ABWxh1sqYII',
+  'upsc_polity_nptel_1',
+  'upsc_parl_drishti_1',
+  'upsc_hist_studyiq_1',
+  'upsc_geo_monsoon_1',
+  'upsc_econ_budget_1',
+  'cuet_quant_1',
+  'cuet_eng_1',
+  'cs_ai_mit_1',
+];
+
+const repairedDbs = new WeakSet();
+
 /**
- * Seeds youtube_videos from the curated catalog if the table is empty.
+ * Idempotently removes known dead/placeholder YouTube IDs and normalizes all
+ * thumbnail URLs in `youtube_videos` strictly to YouTube's CDN.
+ */
+export function repairBrokenCuratedVideos(db) {
+  if (!db || repairedDbs.has(db)) return { repaired: false, removed: 0, inserted: 0 };
+  repairedDbs.add(db);
+
+  const placeholders = DEPRECATED_BROKEN_VIDEO_IDS.map(() => '?').join(',');
+  const existingBroken = db
+    .prepare(`SELECT id FROM youtube_videos WHERE id IN (${placeholders})`)
+    .all(...DEPRECATED_BROKEN_VIDEO_IDS);
+
+  const nonYtRows = db
+    .prepare(
+      "SELECT id FROM youtube_videos WHERE thumbnail_url NOT LIKE 'https://i.ytimg.com/vi/%' AND thumbnail_url NOT LIKE 'https://img.youtube.com/vi/%'"
+    )
+    .all();
+
+  if (existingBroken.length === 0 && nonYtRows.length === 0) {
+    return { repaired: false, removed: 0, inserted: 0 };
+  }
+
+  let removed = 0;
+  if (existingBroken.length > 0) {
+    const delRes = db
+      .prepare(`DELETE FROM youtube_videos WHERE id IN (${placeholders})`)
+      .run(...DEPRECATED_BROKEN_VIDEO_IDS);
+    removed = Number(delRes.changes || 0);
+  }
+
+  for (const row of nonYtRows) {
+    if (/^[A-Za-z0-9_-]{11}$/.test(row.id)) {
+      db.prepare('UPDATE youtube_videos SET thumbnail_url = ? WHERE id = ?').run(
+        `https://i.ytimg.com/vi/${row.id}/hqdefault.jpg`,
+        row.id
+      );
+    }
+  }
+
+  const catalog = getCuratedCatalog();
+  const upRes = upsertYouTubeVideos(db, catalog);
+  return { repaired: true, removed, inserted: upRes.inserted, updated: upRes.updated };
+}
+
+/**
+ * Seeds youtube_videos from the curated catalog if the table is empty,
+ * and repairs previously seeded broken/placeholder video IDs.
  */
 export function seedCuratedVideosIfEmpty(db) {
   const row = db.prepare('SELECT COUNT(*) as cnt FROM youtube_videos').get();
-  if (row && Number(row.cnt) > 0) return { seeded: false, count: Number(row.cnt) };
+  if (row && Number(row.cnt) > 0) {
+    const repair = repairBrokenCuratedVideos(db);
+    return { seeded: false, count: Number(row.cnt), ...repair };
+  }
   const catalog = getCuratedCatalog();
   const res = upsertYouTubeVideos(db, catalog);
+  repairedDbs.add(db);
   return { seeded: true, count: res.inserted };
 }
 

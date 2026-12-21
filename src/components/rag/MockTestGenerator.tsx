@@ -76,7 +76,9 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
   }, [enrollments]);
 
   const defaultCourse =
-    initialCourseId ||
+    (initialCourseId && availableCourses.some((c) => c.id === initialCourseId)
+      ? initialCourseId
+      : null) ||
     activeCourseId ||
     availableCourses[0]?.id ||
     'ugc-net';
@@ -95,8 +97,10 @@ export const MockTestGenerator: React.FC<MockTestGeneratorProps> = ({
   const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialCourseId) setCourseId(initialCourseId);
-  }, [initialCourseId]);
+    if (initialCourseId && availableCourses.some((c) => c.id === initialCourseId)) {
+      setCourseId(initialCourseId);
+    }
+  }, [initialCourseId, availableCourses]);
 
   useEffect(() => {
     if (initialQuery) setFocusQuery(initialQuery);

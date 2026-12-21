@@ -80,8 +80,28 @@ function parseChecklist(raw) {
   }
 }
 
+function getEnrolledSetForUser(user) {
+  if (!user || user.role === 'admin') return null;
+  if (!Array.isArray(user.enrollments) || user.enrollments.length === 0) return null;
+  const catalog = loadBlueprintCatalog();
+  const set = new Set();
+  for (const e of user.enrollments) {
+    const cid = e?.course_id || e?.courseId;
+    if (cid) set.add(catalog.resolveId(cid));
+  }
+  return set.size > 0 ? set : null;
+}
+
+export function isBlueprintEnrolled(user, examId) {
+  const enrolled = getEnrolledSetForUser(user);
+  if (!enrolled) return true;
+  const catalog = loadBlueprintCatalog();
+  return enrolled.has(catalog.resolveId(examId));
+}
+
 export function listBlueprintSummaries(db, user = null) {
   const catalog = loadBlueprintCatalog();
+  const enrolled = getEnrolledSetForUser(user);
   const rows = getStepProgressRows(db, user?.id || null);
   const byExam = new Map();
   for (const r of rows) {
@@ -89,9 +109,13 @@ export function listBlueprintSummaries(db, user = null) {
     byExam.get(r.exam_id).push(r);
   }
 
+  const visibleBlueprints = enrolled
+    ? catalog.all.filter((bp) => enrolled.has(bp.examId))
+    : catalog.all;
+
   return {
     groups: catalog.groups,
-    exams: catalog.all.map((bp) => {
+    exams: visibleBlueprints.map((bp) => {
       const examRows = byExam.get(bp.examId) || [];
       const passedSteps = examRows.filter((r) => Boolean(r.cbt_passed)).length;
       const totalSteps = bp.steps.length;
@@ -167,6 +191,9 @@ export function updateStepChecklist(db, { user, examId, stepId, completedIndices
   const resolvedId = catalog.resolveId(examId);
   const bp = catalog.get(resolvedId);
   if (!bp) return { status: 404, error: `Blueprint not found: ${examId}` };
+  if (!isBlueprintEnrolled(user, resolvedId)) {
+    return { status: 403, error: 'You are not enrolled in this examination. Add it in Learning Settings first.' };
+  }
 
   const stepIndex = bp.steps.findIndex((s) => s.id === stepId);
   if (stepIndex === -1) return { status: 404, error: `Step not found: ${stepId}` };
@@ -208,6 +235,9 @@ export function submitStepCbt(db, { user, examId, stepId, answers = {}, violatio
   const resolvedId = catalog.resolveId(examId);
   const bp = catalog.get(resolvedId);
   if (!bp) return { status: 404, error: `Blueprint not found: ${examId}` };
+  if (!isBlueprintEnrolled(user, resolvedId)) {
+    return { status: 403, error: 'You are not enrolled in this examination. Add it in Learning Settings first.' };
+  }
 
   const stepIndex = bp.steps.findIndex((s) => s.id === stepId);
   if (stepIndex === -1) return { status: 404, error: `Step not found: ${stepId}` };

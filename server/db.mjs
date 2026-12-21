@@ -555,6 +555,19 @@ export function initDatabase(db) {
     CREATE INDEX IF NOT EXISTS idx_ursp_user_exam ON user_roadmap_step_progress(user_id, exam_id);
   `);
 
+  // 27. Daily Study Activity (for star-based daily streak tracking)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_daily_activity (
+      user_id TEXT NOT NULL,
+      activity_date TEXT NOT NULL,
+      actions_count INTEGER NOT NULL DEFAULT 1,
+      last_action_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, activity_date),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_uda_user_date ON user_daily_activity(user_id, activity_date);
+  `);
+
   seedInitialData(db);
 }
 

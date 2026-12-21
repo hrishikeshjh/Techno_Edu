@@ -1,18 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Clock, Lock, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Lock, Search, Settings, ShieldCheck } from 'lucide-react';
 import {
   ALL_EXAM_BLUEPRINTS,
   EXAM_GROUPS,
   type ExamGroupId,
 } from '../data/blueprints';
 import { fetchAllBlueprintSummaries, type BlueprintSummaryItem } from '../lib/blueprintApi';
+import { useAuth } from '../context/AuthContext';
+import { isAdminRole, isExamAllowedForUser } from '../lib/personalization/enrollmentScope';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 
 export const RoadmapsDirectoryPage: React.FC = () => {
+  const { isAuthenticated, user, enrollments, activeCourseId } = useAuth();
   const [groupFilter, setGroupFilter] = useState<'all' | ExamGroupId>('all');
   const [query, setQuery] = useState('');
   const [progressMap, setProgressMap] = useState<Record<string, BlueprintSummaryItem>>({});
+  const isScoped = isAuthenticated && !isAdminRole(user);
 
   useEffect(() => {
     fetchAllBlueprintSummaries()
@@ -24,12 +28,19 @@ export const RoadmapsDirectoryPage: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const allowedBlueprints = useMemo(() => {
+    if (!isScoped) return ALL_EXAM_BLUEPRINTS;
+    return ALL_EXAM_BLUEPRINTS.filter((bp) =>
+      isExamAllowedForUser(bp.examId, { isAuthenticated, user, enrollments, activeCourseId })
+    );
+  }, [isScoped, isAuthenticated, user, enrollments, activeCourseId]);
+
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
     return EXAM_GROUPS.filter((g) => groupFilter === 'all' || g.id === groupFilter)
       .map((group) => ({
         group,
-        exams: ALL_EXAM_BLUEPRINTS.filter((bp) => {
+        exams: allowedBlueprints.filter((bp) => {
           if (bp.group !== group.id) return false;
           if (!q) return true;
           return (
@@ -40,7 +51,7 @@ export const RoadmapsDirectoryPage: React.FC = () => {
         }),
       }))
       .filter((entry) => entry.exams.length > 0);
-  }, [groupFilter, query]);
+  }, [allowedBlueprints, groupFilter, query]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] pt-6 pb-20">
@@ -51,7 +62,7 @@ export const RoadmapsDirectoryPage: React.FC = () => {
         <div className="rounded-3xl bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] p-6 sm:p-8 shadow-sm space-y-5">
           <div className="max-w-3xl space-y-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/40 text-brand-red text-xs font-bold">
-              🗺️ {ALL_EXAM_BLUEPRINTS.length} Separate Exam Roadmaps • 2025–2026 Patterns
+              🗺️ {allowedBlueprints.length} {isScoped ? 'Enrolled' : 'Separate'} Exam Roadmap{allowedBlueprints.length === 1 ? '' : 's'} • 2025–2026 Patterns
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Pick Your Exam. Follow Step 1 → Step 2 → Win!
@@ -59,6 +70,17 @@ export const RoadmapsDirectoryPage: React.FC = () => {
             <p className="text-sm text-slate-600 dark:text-[#A7AFBD] leading-relaxed">
               Every exam has its own super-simple path. You <strong>can’t skip ahead</strong> — finish each topic’s checklist, pass its mini proctored CBT test, and watch the next step unlock!
             </p>
+            {isScoped && (
+              <div className="pt-1">
+                <Link
+                  to="/settings/learning"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-red hover:underline"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Want another exam? Add it in Student Personalization Settings →</span>
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* 3-Step Visual Explainer */}
@@ -108,7 +130,7 @@ export const RoadmapsDirectoryPage: React.FC = () => {
                     : 'bg-white dark:bg-[#15171C] border-slate-200 dark:border-[#252932] text-slate-600 dark:text-[#A7AFBD]'
                 }`}
               >
-                All ({ALL_EXAM_BLUEPRINTS.length})
+                All ({allowedBlueprints.length})
               </button>
               {EXAM_GROUPS.map((g) => (
                 <button

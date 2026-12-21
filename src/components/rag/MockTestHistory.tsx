@@ -12,8 +12,11 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useRagStore } from '../../store/ragStore';
+import { useAuth } from '../../context/AuthContext';
+import { isAdminRole, isExamAllowedForUser } from '../../lib/personalization/enrollmentScope';
 
 export const MockTestHistory: React.FC = () => {
+  const { isAuthenticated, user, enrollments, activeCourseId } = useAuth();
   const { testHistory, isLoadingHistory, loadHistory, removeTestFromHistory } = useRagStore();
 
   const [courseFilter, setCourseFilter] = useState<string>('all');
@@ -26,17 +29,24 @@ export const MockTestHistory: React.FC = () => {
     loadHistory();
   }, [loadHistory]);
 
+  const scopedHistory = useMemo(() => {
+    if (!isAuthenticated || isAdminRole(user)) return testHistory;
+    return testHistory.filter((t) =>
+      isExamAllowedForUser(t.courseId, { isAuthenticated, user, enrollments, activeCourseId })
+    );
+  }, [testHistory, isAuthenticated, user, enrollments, activeCourseId]);
+
   const courseOptions = useMemo(() => {
     const map = new Map<string, string>();
-    for (const t of testHistory) {
+    for (const t of scopedHistory) {
       map.set(t.courseId, t.courseName || t.courseId);
     }
     return Array.from(map.entries());
-  }, [testHistory]);
+  }, [scopedHistory]);
 
   const filteredTests = useMemo(() => {
     const now = Date.now();
-    return testHistory.filter((t) => {
+    return scopedHistory.filter((t) => {
       if (courseFilter !== 'all' && t.courseId !== courseFilter) return false;
       if (
         searchQuery.trim() &&
@@ -69,10 +79,10 @@ export const MockTestHistory: React.FC = () => {
 
       return true;
     });
-  }, [testHistory, courseFilter, scoreFilter, dateFilter, searchQuery]);
+  }, [scopedHistory, courseFilter, scoreFilter, dateFilter, searchQuery]);
 
   const stats = useMemo(() => {
-    const attempted = testHistory.filter((t) => t.latestAccuracy !== null);
+    const attempted = scopedHistory.filter((t) => t.latestAccuracy !== null);
     const avgScore =
       attempted.length > 0
         ? Number(
@@ -90,12 +100,12 @@ export const MockTestHistory: React.FC = () => {
     }
 
     return {
-      totalTests: testHistory.length,
+      totalTests: scopedHistory.length,
       completedCount: attempted.length,
       avgScore,
       trend,
     };
-  }, [testHistory]);
+  }, [scopedHistory]);
 
   const handleDelete = async (testId: string) => {
     setDeletingId(testId);

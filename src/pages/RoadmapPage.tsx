@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { isExamAllowedForUser, isAdminRole } from '../lib/personalization/enrollmentScope';
+import { CourseLockedGate } from '../components/common/CourseLockedGate';
 import { useRoadmapStore } from '../store/roadmapStore';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 import { ProgressSidebar } from '../components/roadmap/ProgressSidebar';
@@ -31,7 +33,14 @@ export const RoadmapPage: React.FC = () => {
   const { activeCourseId, enrollCourse, switchActiveCourse, isAuthenticated } = useAuth();
 
   const initialQuery = searchParams.get('q') || '';
+  const { user, enrollments } = useAuth();
   const effectiveExamId = paramExamId || activeCourseId || 'ugc-net';
+  const isExamAllowed = isExamAllowedForUser(effectiveExamId, {
+    isAuthenticated,
+    user,
+    enrollments,
+    activeCourseId,
+  });
 
   const {
     exams,
@@ -66,14 +75,15 @@ export const RoadmapPage: React.FC = () => {
   }, [loadExams]);
 
   useEffect(() => {
+    if (!isExamAllowed) return;
     loadRoadmap(effectiveExamId, paramNodeId);
-  }, [effectiveExamId, paramNodeId, loadRoadmap]);
+  }, [effectiveExamId, paramNodeId, loadRoadmap, isExamAllowed]);
 
   useEffect(() => {
-    if (initialQuery.trim()) {
+    if (isExamAllowed && initialQuery.trim()) {
       searchVideos({ q: initialQuery.trim(), examId: effectiveExamId, limit: 8 });
     }
-  }, [initialQuery, effectiveExamId, searchVideos]);
+  }, [initialQuery, effectiveExamId, searchVideos, isExamAllowed]);
 
   const handleSelectExam = (nextExamId: string) => {
     setMobileSidebarOpen(false);
@@ -114,6 +124,15 @@ export const RoadmapPage: React.FC = () => {
     await loadExams();
     await loadRoadmap(effectiveExamId, paramNodeId);
   };
+
+  if (!isExamAllowed) {
+    return (
+      <CourseLockedGate
+        requestedName={effectiveExamId.toUpperCase()}
+        activeCourseId={activeCourseId}
+      />
+    );
+  }
 
   if (isLoadingRoadmap && !roadmap) {
     return (
@@ -175,7 +194,7 @@ export const RoadmapPage: React.FC = () => {
 
             <Breadcrumb
               items={[
-                { label: 'All 36 Roadmaps', path: '/roadmaps' },
+                { label: isAuthenticated && !isAdminRole(user) ? 'My Roadmaps' : 'All 36 Roadmaps', path: '/roadmaps' },
                 { label: `${roadmap.shortCode} Videos`, path: `/roadmap/${roadmap.examId}` },
                 ...(paramNodeId && activeNode ? [{ label: activeNode.title }] : []),
               ]}

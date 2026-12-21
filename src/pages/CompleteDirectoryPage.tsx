@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { completeExamDirectory, directoryRegions } from '../data/completeExamDirectory';
 import { DirectoryExam, DirectoryRegion } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { isAdminRole, matchesAnyEnrolledCourse } from '../lib/personalization/enrollmentScope';
 import { Breadcrumb } from '../components/common/Breadcrumb';
 
 const regionBadgeStyles: Record<DirectoryRegion, string> = {
@@ -33,21 +35,36 @@ const regionDotStyles: Record<DirectoryRegion, string> = {
 };
 
 export const CompleteDirectoryPage: React.FC = () => {
+  const { isAuthenticated, user, enrollments, activeCourseId } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedRegion = (searchParams.get('region') ?? 'All') as 'All' | DirectoryRegion;
   const searchQuery = searchParams.get('search') ?? '';
 
+  const isScoped = isAuthenticated && !isAdminRole(user);
+
+  const scopedDirectory = useMemo(() => {
+    if (!isScoped) return completeExamDirectory;
+    return completeExamDirectory.filter((exam) =>
+      matchesAnyEnrolledCourse([exam.id, exam.shortCode, exam.name], {
+        isAuthenticated,
+        user,
+        enrollments,
+        activeCourseId,
+      })
+    );
+  }, [isScoped, isAuthenticated, user, enrollments, activeCourseId]);
+
   const allCategories = useMemo(() => {
     const cats = new Set<string>();
-    completeExamDirectory.forEach((exam) => cats.add(exam.category));
+    scopedDirectory.forEach((exam) => cats.add(exam.category));
     return ['All', ...Array.from(cats).sort()];
-  }, []);
+  }, [scopedDirectory]);
 
   const selectedCategory = searchParams.get('category') ?? 'All';
 
   const filteredExams = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return completeExamDirectory.filter((exam: DirectoryExam) => {
+    return scopedDirectory.filter((exam: DirectoryExam) => {
       const matchesRegion = selectedRegion === 'All' || exam.region === selectedRegion;
       const matchesCategory = selectedCategory === 'All' || exam.category === selectedCategory;
       let matchesSearch = true;
@@ -61,15 +78,15 @@ export const CompleteDirectoryPage: React.FC = () => {
       }
       return matchesRegion && matchesCategory && matchesSearch;
     });
-  }, [selectedRegion, selectedCategory, searchQuery]);
+  }, [scopedDirectory, selectedRegion, selectedCategory, searchQuery]);
 
   const regionCounts = useMemo(() => {
     const counts: Record<string, number> = { 'West Bengal': 0, 'All India': 0, International: 0 };
-    completeExamDirectory.forEach((exam) => {
+    scopedDirectory.forEach((exam) => {
       counts[exam.region] += 1;
     });
     return counts;
-  }, []);
+  }, [scopedDirectory]);
 
   const syncParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -98,20 +115,27 @@ export const CompleteDirectoryPage: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-[#F8FAFC] tracking-tight">
-                Complete Exam Directory
+                {isScoped ? 'My Enrolled Exam Directory' : 'Complete Exam Directory'}
               </h1>
               <p className="mt-2 text-slate-500 dark:text-[#A7AFBD] max-w-3xl text-xs sm:text-base leading-relaxed">
-                Every major and minor examination across West Bengal, all-India boards, and the
-                international arena — each with direct links to its official portal, eligibility,
-                roadmap and syllabus documentation, previous-year papers, and open-source study
-                materials.
+                {isScoped ? (
+                  <>
+                    Showing only examinations you have enrolled in. To unlock another exam, add it in{' '}
+                    <Link to="/settings/learning" className="text-brand-red font-semibold hover:underline">
+                      Learning Personalization Settings
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  'Every major and minor examination across West Bengal, all-India boards, and the international arena — each with direct links to its official portal, eligibility, roadmap and syllabus documentation, previous-year papers, and open-source study materials.'
+                )}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <span className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-xl text-xs text-slate-600 dark:text-[#A7AFBD]">
                 <Database className="w-4 h-4 text-brand-red" />
-                <strong className="text-slate-900 dark:text-[#F8FAFC]">{completeExamDirectory.length}</strong> examinations indexed
+                <strong className="text-slate-900 dark:text-[#F8FAFC]">{scopedDirectory.length}</strong> examination{scopedDirectory.length === 1 ? '' : 's'} {isScoped ? 'enrolled' : 'indexed'}
               </span>
             </div>
           </div>

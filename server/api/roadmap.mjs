@@ -12,6 +12,7 @@ import {
 } from '../services/roadmap.mjs';
 import {
   getBlueprintProgress,
+  isBlueprintEnrolled,
   listBlueprintSummaries,
   submitStepCbt,
   updateStepChecklist,
@@ -21,6 +22,7 @@ import {
   hydrateVideoRow,
   seedCuratedVideosIfEmpty,
 } from '../services/youtube.mjs';
+import { recordDailyActivity } from '../services/streak.mjs';
 
 /**
  * Handles all /api/roadmap/* HTTP endpoints.
@@ -72,6 +74,13 @@ export async function handleRoadmapRoutes({
   if (bpProgressMatch && req.method === 'GET') {
     const examId = decodeURIComponent(bpProgressMatch[1]);
     const user = getOptionalUser ? getOptionalUser(req) : null;
+    if (user && !isBlueprintEnrolled(user, examId)) {
+      sendJson(res, 403, {
+        error: 'You are not enrolled in this examination. Add it in Learning Settings first.',
+        locked: true,
+      });
+      return true;
+    }
     const progress = getBlueprintProgress(db, examId, user);
     if (!progress) {
       sendJson(res, 404, { error: `Blueprint not found: ${examId}` });
@@ -99,6 +108,7 @@ export async function handleRoadmapRoutes({
       return true;
     }
     sendJson(res, 200, { success: true, progress: out.progress });
+    recordDailyActivity(db, user.id);
     return true;
   }
 
@@ -121,6 +131,7 @@ export async function handleRoadmapRoutes({
       return true;
     }
     sendJson(res, 200, { success: true, result: out.result, progress: out.progress });
+    recordDailyActivity(db, user.id);
     return true;
   }
 
@@ -294,6 +305,7 @@ export async function handleRoadmapRoutes({
       durationSeconds: durationSeconds || targetVideo?.duration,
       nodeVideoIds: targetNode.videos.map((v) => v.videoId),
     });
+    recordDailyActivity(db, user.id);
 
     const afterRoadmap = getEnrichedRoadmap(db, resolvedRoadmapId, user);
     const nextVideoInfo = getNextUnlockedVideo(db, resolvedRoadmapId, user);
@@ -366,6 +378,7 @@ export async function handleRoadmapRoutes({
       durationSeconds: durationSeconds || targetVideo?.duration,
       nodeVideoIds: targetNode.videos.map((v) => v.videoId),
     });
+    recordDailyActivity(db, user.id);
 
     const afterRoadmap = getEnrichedRoadmap(db, resolvedRoadmapId, user);
     const nextVideoInfo = getNextUnlockedVideo(db, resolvedRoadmapId, user);

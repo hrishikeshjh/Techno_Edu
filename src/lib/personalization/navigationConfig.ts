@@ -49,7 +49,7 @@ export function getCourseNavMenus(activeCourseId?: string | null): CourseNavMenu
   ];
 
   const resources: NavDropdownItem[] = [
-    { name: 'Exam Roadmaps (36)', path: '/roadmaps', description: 'Step-by-step CBT unlock maps' },
+    { name: 'My Exam Roadmaps', path: '/roadmaps', description: 'Step-by-step CBT unlock maps' },
     { name: 'Study Materials', path: `/courses/${slug}/resources`, description: 'Course notes & guides' },
     { name: 'Library', path: '/library', description: 'NCERT & OER PDFs' },
     { name: 'My Learning', path: '/my-learning', description: 'Saved progress & plans' },

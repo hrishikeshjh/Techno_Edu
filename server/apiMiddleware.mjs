@@ -27,6 +27,7 @@ import { handleRoadmapRoutes } from './api/roadmap.mjs';
 import { handleAdminRoutes } from './admin.mjs';
 import { getEnrichedRoadmap, getNextUnlockedVideo, searchRoadmapVideos } from './services/roadmap.mjs';
 import { seedCuratedVideosIfEmpty } from './services/youtube.mjs';
+import { getUserStreak, recordDailyActivity } from './services/streak.mjs';
 
 function sendJson(res, statusCode, data) {
   res.statusCode = statusCode;
@@ -962,6 +963,16 @@ export function createApiRequestHandler() {
               return sendJson(res, 404, { error: 'Course not found' });
             }
 
+            if (user.role !== 'admin') {
+              const enrolledIds = (user.enrollments || []).map((e) => e.course_id);
+              if (!enrolledIds.includes(course.id)) {
+                return sendJson(res, 403, {
+                  error: 'You are not enrolled in this course. Enroll in Learning Settings to unlock it.',
+                  permittedCourses: enrolledIds,
+                });
+              }
+            }
+
             const subjects = db.prepare(`
               SELECT * FROM course_subjects WHERE course_id = ? ORDER BY display_order ASC
             `).all(course.id);
@@ -992,6 +1003,16 @@ export function createApiRequestHandler() {
             const slugOrId = subjectsMatch[1];
             const course = db.prepare('SELECT id FROM courses WHERE slug = ? OR id = ?').get(slugOrId, slugOrId);
             if (!course) return sendJson(res, 404, { error: 'Course not found' });
+
+            if (user.role !== 'admin') {
+              const enrolledIds = (user.enrollments || []).map((e) => e.course_id);
+              if (!enrolledIds.includes(course.id)) {
+                return sendJson(res, 403, {
+                  error: 'You are not enrolled in this course. Enroll in Learning Settings to unlock it.',
+                  permittedCourses: enrolledIds,
+                });
+              }
+            }
 
             const subjects = db.prepare(`
               SELECT * FROM course_subjects WHERE course_id = ? ORDER BY display_order ASC
@@ -1208,6 +1229,8 @@ export function createApiRequestHandler() {
             }
 
             const activeCourseId = user.learningProfile.active_course_id || user.learningProfile.primary_course_id;
+            recordDailyActivity(db, user.id);
+            const streak = getUserStreak(db, user.id);
 
             // 1. Fetch active course
             const course = db.prepare('SELECT * FROM courses WHERE id = ?').get(activeCourseId);
@@ -1354,6 +1377,18 @@ export function createApiRequestHandler() {
                 averageAccuracy: avgAccuracy ? `${avgAccuracy}%` : null,
                 hasRealAttemptData: mockAttempts.length > 0,
               },
+              streak,
+            });
+          }
+
+          // GET /api/streak — Current user's star-based daily study streak
+          if (pathname === '/api/streak' && req.method === 'GET') {
+            const user = requireAuth(req, res);
+            if (!user) return;
+            recordDailyActivity(db, user.id);
+            return sendJson(res, 200, {
+              success: true,
+              streak: getUserStreak(db, user.id),
             });
           }
 
@@ -1644,6 +1679,7 @@ export function createApiRequestHandler() {
                 last_accessed_at = excluded.last_accessed_at,
                 completed_at = COALESCE(excluded.completed_at, user_learning_progress.completed_at)
             `).run('prog_' + crypto.randomUUID(), user.id, courseId, resourceId, status, progress, now, completedAt);
+            recordDailyActivity(db, user.id);
 
             return sendJson(res, 200, { success: true, message: 'Progress saved.' });
           }
@@ -1663,6 +1699,7 @@ export function createApiRequestHandler() {
                 SET is_completed = ?
                 WHERE id = ? AND user_id = ?
               `).run(isCompleted ? 1 : 0, taskId, user.id);
+              if (isCompleted) recordDailyActivity(db, user.id);
               return sendJson(res, 200, { success: true, message: 'Task updated.' });
             }
 
@@ -1704,6 +1741,7 @@ export function createApiRequestHandler() {
               INSERT INTO user_mock_attempts (id, user_id, course_id, mock_title, score, total_marks, accuracy_percent, attempted_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `).run(id, user.id, courseId, mockTitle, score, totalMarks, accuracy, now);
+            recordDailyActivity(db, user.id);
 
             return sendJson(res, 201, { success: true, id, accuracy, message: 'Mock attempt recorded.' });
           }

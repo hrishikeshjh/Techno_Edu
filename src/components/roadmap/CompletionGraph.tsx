@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, CheckCircle2, Flame, Lock, Trophy } from 'lucide-react';
+import { BarChart3, CheckCircle2, Lock, Star, Trophy } from 'lucide-react';
 import { RoadmapLevel } from '../../data/roadmapData';
 
 export interface TopicMetric {
@@ -136,7 +136,7 @@ export const CompletionGraph: React.FC<CompletionGraphProps> = ({
               {overallPercent === 100 ? (
                 <Trophy className="w-3.5 h-3.5" />
               ) : (
-                <Flame className="w-3.5 h-3.5" />
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
               )}
               <span>
                 {earnedXp} / {totalXp} Mastery XP

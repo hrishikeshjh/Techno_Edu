@@ -596,7 +596,15 @@ export function listExamsWithRoadmaps(db, user = null) {
   const userId = user?.id || null;
   const nodeProgMap = getUserNodeProgressMap(db, userId);
 
-  return Object.values(catalog).map((rm) => {
+  const hasExplicitEnrollments =
+    Boolean(user) &&
+    user.role !== 'admin' &&
+    Array.isArray(user.enrollments) &&
+    user.enrollments.length > 0;
+
+  return Object.values(catalog)
+    .filter((rm) => !hasExplicitEnrollments || isUserEnrolledInExam(user, rm.examId))
+    .map((rm) => {
     const enrolled = user ? isUserEnrolledInExam(user, rm.examId) : true;
     const completedNodes = rm.nodes.filter((n) => Boolean(nodeProgMap.get(n.id)?.completed)).length;
     const avgPct =

@@ -1,6 +1,8 @@
 import React from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { isExamAllowedForUser } from '../lib/personalization/enrollmentScope';
+import { CourseLockedGate } from '../components/common/CourseLockedGate';
 import {
   ExternalLink,
   BookOpen,
@@ -25,10 +27,22 @@ const GIL_SANS = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text"
 
 export const ExamDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { isAuthenticated, activeCourseId } = useAuth();
+  const { isAuthenticated, activeCourseId, user, enrollments } = useAuth();
 
-  if (isAuthenticated && activeCourseId === 'ugc-net' && id?.toLowerCase() !== 'ugc-net' && id?.toLowerCase() !== 'ugc-net-jrf') {
-    return <Navigate to="/exams/ugc-net" replace />;
+  if (
+    isAuthenticated &&
+    id &&
+    !isExamAllowedForUser(id, { isAuthenticated, user, enrollments, activeCourseId })
+  ) {
+    const targetExam = examsData.find(
+      (e: ExamInfo) => e.id === id || e.shortCode.toLowerCase() === id.toLowerCase()
+    );
+    return (
+      <CourseLockedGate
+        requestedName={targetExam?.name || id.toUpperCase()}
+        activeCourseId={activeCourseId}
+      />
+    );
   }
 
   if (id?.toLowerCase() === 'ugc-net' || id?.toLowerCase() === 'ugc-net-jrf') {
