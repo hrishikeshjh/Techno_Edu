@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './db.mjs';
-import { isPlaceholderValue } from './env.mjs';
+import { isPlaceholderValue, isConfiguredAdminEmail } from './env.mjs';
 
 const SESSION_COOKIE_NAME = 'technoedu_token';
 // In HTTPS/production the __Host- prefix pins the cookie to this exact host,
@@ -214,6 +214,13 @@ export function getUserFromToken(token) {
 
   if (!user) return null;
 
+  // Automatically grant admin role to verified accounts listed in ADMIN_EMAILS.
+  if (user.is_verified && user.role !== 'admin' && isConfiguredAdminEmail(user.email)) {
+    db.prepare("UPDATE users SET role = 'admin', updated_at = ? WHERE id = ?")
+      .run(new Date().toISOString(), user.id);
+    user.role = 'admin';
+  }
+
   const learningProfile = db.prepare(`
     SELECT * FROM user_learning_profiles WHERE user_id = ?
   `).get(user.id);
@@ -308,5 +315,18 @@ export function requireAuth(req, res) {
     return null;
   }
 
+  return user;
+}
+
+export function requireAdmin(req, res) {
+  const user = requireAuth(req, res);
+  if (!user) return null;
+  if (user.role !== 'admin') {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify({ error: 'Admin privileges required.' }));
+    return null;
+  }
   return user;
 }

@@ -25,6 +25,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then(
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const LearningSettingsPage = lazy(() => import('./pages/LearningSettingsPage').then((m) => ({ default: m.LearningSettingsPage })));
 const MyLearningPage = lazy(() => import('./pages/MyLearningPage').then((m) => ({ default: m.MyLearningPage })));
 const CourseHubPage = lazy(() => import('./pages/CourseHubPage').then((m) => ({ default: m.CourseHubPage })));
@@ -132,6 +133,7 @@ const AppShell: React.FC = () => {
               <Route path="/planner" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
               <Route path="/my-learning" element={<ProtectedRoute><MyLearningPage /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute requireOnboardingCompleted={false}><AdminPage /></ProtectedRoute>} />
               <Route path="/settings/learning" element={<ProtectedRoute><LearningSettingsPage /></ProtectedRoute>} />
               <Route path="/settings" element={<ProtectedRoute><Navigate to="/settings/learning" replace /></ProtectedRoute>} />
               <Route path="/user" element={<ProtectedRoute><Navigate to="/profile" replace /></ProtectedRoute>} />

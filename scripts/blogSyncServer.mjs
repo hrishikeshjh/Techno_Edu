@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const POSTS_FILE = path.resolve(ROOT_DIR, 'public/blogs/posts.json');
+const POSTS_FILE = process.env.TECHNOEDU_BLOGS_PATH
+  ? path.resolve(process.env.TECHNOEDU_BLOGS_PATH)
+  : path.resolve(ROOT_DIR, 'public/blogs/posts.json');
 
 // ── 1. Simple .env Loader ────────────────────────────────────────────────────
 function loadEnv() {
@@ -143,11 +145,17 @@ export async function saveLocalPosts(posts) {
   }
 }
 
-export async function addOrUpdatePost(newPost) {
+const ALLOWED_BLOG_STATUSES = new Set(['approved', 'queued_for_checking', 'in_review']);
+
+export async function addOrUpdatePost(newPost, { preserveStatus = false } = {}) {
   const current = getLocalPosts();
+  const status =
+    preserveStatus && ALLOWED_BLOG_STATUSES.has(newPost.status)
+      ? newPost.status
+      : 'approved';
   const normalized = {
     ...newPost,
-    status: 'approved',
+    status,
     submittedAt: newPost.submittedAt || new Date().toISOString(),
   };
   const updated = [normalized, ...current.filter((p) => p.id !== normalized.id)];

@@ -15,6 +15,7 @@ import {
   Library,
   Newspaper,
   FolderOpen,
+  Shield,
 } from 'lucide-react';
 import { examsData } from '../../data/examsData';
 import { useBlogPosts } from '../../data/blogData';
@@ -639,6 +640,20 @@ export const Navbar: React.FC = () => {
                   </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+
+                {user?.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 px-3 rounded-xl border border-red-200 dark:border-red-900/40 bg-red-50/70 dark:bg-red-950/30 text-xs font-bold text-brand-red dark:text-red-400 flex items-center justify-between"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Shield className="w-4 h-4" />
+                      <span>Admin Panel</span>
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
 
                 <button
                   onClick={() => {

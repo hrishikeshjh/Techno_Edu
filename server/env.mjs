@@ -71,6 +71,21 @@ export function isEmailProviderConfigured() {
 }
 
 /**
+ * Returns normalized lowercase emails listed in ADMIN_EMAILS (comma-separated).
+ */
+export function getConfiguredAdminEmails() {
+  return (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isConfiguredAdminEmail(email) {
+  if (!email || typeof email !== 'string') return false;
+  return getConfiguredAdminEmails().includes(email.trim().toLowerCase());
+}
+
+/**
  * Validates required environment variables at startup without printing any secret values.
  */
 export function validateStartupEnv() {

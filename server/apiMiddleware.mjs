@@ -13,6 +13,7 @@ import {
   clearSessionCookie,
   getUserFromToken,
   requireAuth,
+  requireAdmin,
   extractToken,
 } from './auth.mjs';
 import {
@@ -23,6 +24,7 @@ import {
 import { getLocalPosts, addOrUpdatePost, removePost } from '../scripts/blogSyncServer.mjs';
 import { handleRagRoutes } from './rag/routes.mjs';
 import { handleRoadmapRoutes } from './api/roadmap.mjs';
+import { handleAdminRoutes } from './admin.mjs';
 import { getEnrichedRoadmap, getNextUnlockedVideo, searchRoadmapVideos } from './services/roadmap.mjs';
 import { seedCuratedVideosIfEmpty } from './services/youtube.mjs';
 
@@ -1707,95 +1709,20 @@ export function createApiRequestHandler() {
           }
 
           // ───────────────────────────────────────────────────────────────────
-          // 10. Admin Content Management: /api/admin/*
+          // 10. Admin Content & Student Management: /api/admin/*
           // ───────────────────────────────────────────────────────────────────
-
-          // POST /api/admin/courses
-          if (pathname === '/api/admin/courses' && req.method === 'POST') {
-            const user = requireAuth(req, res);
-            if (!user) return;
-            if (user.role !== 'admin') {
-              return sendJson(res, 403, { error: 'Admin privileges required.' });
-            }
-
-            const body = await parseJsonBody(req);
-            const { name, slug, description, category, icon, difficultyLevel } = body;
-
-            if (!name || !slug || !category) {
-              return sendJson(res, 400, { error: 'Name, slug, and category are required.' });
-            }
-
-            const id = slug.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-            const now = new Date().toISOString();
-
-            db.prepare(`
-              INSERT INTO courses (id, name, slug, description, category, icon, difficulty_level, is_active, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
-            `).run(id, name, slug, description || '', category, icon || 'BookOpen', difficultyLevel || 'All Levels', now);
-
-            return sendJson(res, 201, { success: true, id, message: 'Course created.' });
-          }
-
-          // POST /api/admin/resources
-          if (pathname === '/api/admin/resources' && req.method === 'POST') {
-            const user = requireAuth(req, res);
-            if (!user) return;
-            if (user.role !== 'admin') {
-              return sendJson(res, 403, { error: 'Admin privileges required.' });
-            }
-
-            const body = await parseJsonBody(req);
-            const {
-              courseId,
-              subjectId,
-              topicId,
-              title,
-              description,
-              resourceType,
-              content,
-              fileUrl,
-              videoUrl,
-              difficulty,
-              visibility = 'course_only',
-            } = body;
-
-            // Strict validation: course association is mandatory!
-            if (!courseId) {
-              return sendJson(res, 400, { error: 'A valid courseId association is strictly required.' });
-            }
-            if (!title || !resourceType) {
-              return sendJson(res, 400, { error: 'Title and resourceType are required.' });
-            }
-
-            // Only allow all_courses if explicitly requested for universal guides
-            const validVisibility = visibility === 'all_courses' ? 'all_courses' : 'course_only';
-
-            const id = 'res_' + crypto.randomUUID();
-            const now = new Date().toISOString();
-
-            db.prepare(`
-              INSERT INTO learning_resources (
-                id, course_id, subject_id, topic_id, title, description, resource_type,
-                content, file_url, video_url, difficulty, visibility, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).run(
-              id,
-              courseId,
-              subjectId || null,
-              topicId || null,
-              title,
-              description || '',
-              resourceType,
-              content || '',
-              fileUrl || null,
-              videoUrl || null,
-              difficulty || 'Intermediate',
-              validVisibility,
-              now,
-              now
-            );
-
-            return sendJson(res, 201, { success: true, id, message: 'Resource created with strict course association.' });
+          if (pathname.startsWith('/api/admin')) {
+            const handled = await handleAdminRoutes({
+              req,
+              res,
+              pathname,
+              urlObj,
+              db,
+              sendJson,
+              parseJsonBody,
+              requireAdmin,
+            });
+            if (handled) return;
           }
 
           // ───────────────────────────────────────────────────────────────────

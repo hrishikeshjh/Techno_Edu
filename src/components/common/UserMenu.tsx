@@ -11,6 +11,7 @@ import {
   GraduationCap,
   ChevronDown,
   Library,
+  Shield,
 } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
 
@@ -149,6 +150,17 @@ export const UserMenu: React.FC = () => {
               <Settings className="w-4 h-4 text-slate-400" />
               <span>Course &amp; Learning Settings</span>
             </Link>
+
+            {user.role === 'admin' && (
+              <Link
+                to="/admin"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-brand-red dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors"
+              >
+                <Shield className="w-4 h-4" />
+                <span>Admin Panel</span>
+              </Link>
+            )}
           </div>
 
           {/* Logout */}
