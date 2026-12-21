@@ -175,8 +175,8 @@ export const RoadmapPage: React.FC = () => {
 
             <Breadcrumb
               items={[
-                { label: 'Dashboard', path: '/dashboard' },
-                { label: `${roadmap.shortCode} Roadmap`, path: `/roadmap/${roadmap.examId}` },
+                { label: 'All 36 Roadmaps', path: '/roadmaps' },
+                { label: `${roadmap.shortCode} Videos`, path: `/roadmap/${roadmap.examId}` },
                 ...(paramNodeId && activeNode ? [{ label: activeNode.title }] : []),
               ]}
             />

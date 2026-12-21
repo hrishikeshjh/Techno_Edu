@@ -72,7 +72,7 @@ export const COURSE_CONFIGS: Record<string, CourseConfig> = {
     quickActions: [
       { title: 'Paper 1 Syllabus', path: '/courses/ugc-net/subjects/paper-1', description: '10 High-Yield Units', icon: 'BookOpen' },
       { title: 'Computer Science (Paper 2)', path: '/courses/ugc-net/subjects/computer-science', description: 'Subject Code 87', icon: 'Code2' },
-      { title: 'Official PYQs (2018–2024)', path: '/courses/ugc-net/pyq', description: 'Verified Solutions', icon: 'FileCheck' },
+      { title: 'Official PYQs (2018–2026)', path: '/courses/ugc-net/pyq', description: 'Verified Solutions', icon: 'FileCheck' },
       { title: 'All-India CBT Mocks', path: '/courses/ugc-net/mock-tests', description: 'NTA Exam Pattern', icon: 'Sparkles' },
     ],
   },
@@ -111,7 +111,7 @@ export const COURSE_CONFIGS: Record<string, CourseConfig> = {
     quickActions: [
       { title: 'NCERT Biology Highlights', path: '/courses/neet-ug/subjects/biology', description: 'Classes 11 & 12 Line by Line', icon: 'BookOpen' },
       { title: 'Physics Formula Handbook', path: '/courses/neet-ug/resources?type=pdf', description: 'Quick Formula Revision', icon: 'FileText' },
-      { title: 'NEET 10-Year Question Bank', path: '/courses/neet-ug/pyq', description: '2014–2024 Chapterwise', icon: 'FileCheck' },
+      { title: 'NEET 12-Year Question Bank', path: '/courses/neet-ug/pyq', description: '2014–2026 Chapterwise', icon: 'FileCheck' },
       { title: 'Full CBT Simulation Test', path: '/courses/neet-ug/mock-tests', description: '720-Mark Timed Exam', icon: 'Sparkles' },
     ],
   },
@@ -150,7 +150,7 @@ export const COURSE_CONFIGS: Record<string, CourseConfig> = {
     quickActions: [
       { title: 'Advanced Calculus Drills', path: '/courses/jee-main/subjects/mathematics', description: 'Differential & Integral', icon: 'BookOpen' },
       { title: 'Rigid Body Mechanics', path: '/courses/jee-main/subjects/physics', description: 'Challenging Problems', icon: 'Zap' },
-      { title: 'JEE Main Shift Papers', path: '/courses/jee-main/pyq', description: '2020–2024 Archive', icon: 'FileCheck' },
+      { title: 'JEE Main Shift Papers', path: '/courses/jee-main/pyq', description: '2020–2026 Archive', icon: 'FileCheck' },
       { title: '300-Mark CBT Test', path: '/courses/jee-main/mock-tests', description: 'Real Exam Simulation', icon: 'Sparkles' },
     ],
   },
@@ -226,7 +226,7 @@ export const COURSE_CONFIGS: Record<string, CourseConfig> = {
     quickActions: [
       { title: 'NCERT Indian Constitution', path: '/courses/upsc-cse/subjects/polity', description: 'Class 11 & Laxmikanth Basics', icon: 'BookOpen' },
       { title: 'Modern History Timeline', path: '/courses/upsc-cse/subjects/history', description: '1857 to 1947 Freedom Movement', icon: 'Zap' },
-      { title: 'UPSC Prelims PYQs', path: '/courses/upsc-cse/pyq', description: '2014–2024 Solved Papers', icon: 'FileCheck' },
+      { title: 'UPSC Prelims PYQs', path: '/courses/upsc-cse/pyq', description: '2014–2026 Solved Papers', icon: 'FileCheck' },
       { title: 'GS Paper 1 Mock Drill', path: '/courses/upsc-cse/mock-tests', description: '100 MCQs with Negative Marking', icon: 'Sparkles' },
     ],
   },

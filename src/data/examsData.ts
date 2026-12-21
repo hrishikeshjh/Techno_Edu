@@ -1506,7 +1506,7 @@ export const examsData: ExamInfo[] = [
     name: 'LSAT (US/Canada Law School Admission Test)',
     shortCode: 'LSAT',
     category: 'Study Abroad',
-    description: 'Standardised test for law school admission in the US and Canada, assessing reading comprehension, analytical reasoning (logic games), and logical reasoning.',
+    description: 'Standardised test for law school admission in the US and Canada, assessing reading comprehension and logical reasoning (2 scored LR sections + 1 RC section; Logic Games removed in 2024).',
     tag: 'Global Law School Admission',
     officialPortalUrl: 'https://www.lsac.org',
     officialPortalName: 'LSAC Official',
@@ -1525,7 +1525,7 @@ export const examsData: ExamInfo[] = [
     ],
     topicResources: [
       { topicName: 'Logical Reasoning', description: 'Arguments, assumptions, flaws, and inference questions — the largest scored section.', platformName: 'Khan Academy', platformType: 'Practice Engine', resourceTitle: 'Official LSAT Logical Reasoning Practice', resourceUrl: 'https://www.khanacademy.org', isFreeOpenSource: true },
-      { topicName: 'Analytical Reasoning (Logic Games)', description: 'Ordering, grouping, and assignment games with constraint-based deductions.', platformName: 'Khan Academy', platformType: 'Practice Engine', resourceTitle: 'Official LSAT Logic Games Practice', resourceUrl: 'https://www.khanacademy.org', isFreeOpenSource: true }
+      { topicName: 'Argument Evaluation & Logical Reasoning', description: 'Two scored sections covering assumptions, flaws, strengthening, weakening, and inference questions (replacing retired Logic Games).', platformName: 'LSAC LawHub', platformType: 'Practice Engine', resourceTitle: 'Official LSAT Prep Practice Tests', resourceUrl: 'https://www.lsac.org/lawhub', isFreeOpenSource: true }
     ],
     recommendedTextbooks: [
       { title: 'Official LSAT Prep', author: 'LSAC / Khan Academy', platform: 'Khan Academy', url: 'https://www.khanacademy.org' },

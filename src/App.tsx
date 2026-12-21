@@ -35,6 +35,8 @@ const UgcNetHubPage = lazy(() => import('./pages/UgcNetHubPage').then((m) => ({ 
 const StudyMaterialPage = lazy(() => import('./pages/StudyMaterialPage').then((m) => ({ default: m.StudyMaterialPage })));
 const LecturesRoadmapPage = lazy(() => import('./pages/LecturesRoadmapPage').then((m) => ({ default: m.LecturesRoadmapPage })));
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage })));
+const RoadmapsDirectoryPage = lazy(() => import('./pages/RoadmapsDirectoryPage').then((m) => ({ default: m.RoadmapsDirectoryPage })));
+const ExamBlueprintPage = lazy(() => import('./pages/ExamBlueprintPage').then((m) => ({ default: m.ExamBlueprintPage })));
 const WatchPage = lazy(() => import('./pages/WatchPage').then((m) => ({ default: m.WatchPage })));
 const MockTestGeneratorPage = lazy(() => import('./pages/MockTestGeneratorPage').then((m) => ({ default: m.MockTestGeneratorPage })));
 const MockTestPage = lazy(() => import('./pages/MockTestPage').then((m) => ({ default: m.MockTestPage })));
@@ -156,6 +158,8 @@ const AppShell: React.FC = () => {
               <Route path="/roadmap" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
               <Route path="/roadmap/:examId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
               <Route path="/roadmap/:examId/node/:nodeId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
+              <Route path="/roadmaps" element={<ProtectedRoute><RoadmapsDirectoryPage /></ProtectedRoute>} />
+              <Route path="/roadmaps/:examId" element={<ProtectedRoute><ExamBlueprintPage /></ProtectedRoute>} />
               <Route path="/watch/:videoId" element={<ProtectedRoute><WatchPage /></ProtectedRoute>} />
 
               {/* Protected Educational Directories & Resources */}

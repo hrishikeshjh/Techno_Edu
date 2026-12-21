@@ -535,6 +535,26 @@ export function initDatabase(db) {
     CREATE INDEX IF NOT EXISTS idx_urp_roadmap ON user_roadmap_progress(roadmap_id);
   `);
 
+  // 26. User Exam Blueprint Step Progress (Strict Study -> CBT Gate -> Unlock Next)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_roadmap_step_progress (
+      user_id TEXT NOT NULL,
+      exam_id TEXT NOT NULL,
+      step_id TEXT NOT NULL,
+      checklist_json TEXT NOT NULL DEFAULT '[]',
+      study_completed INTEGER NOT NULL DEFAULT 0,
+      cbt_passed INTEGER NOT NULL DEFAULT 0,
+      best_score INTEGER NOT NULL DEFAULT 0,
+      total_questions INTEGER NOT NULL DEFAULT 0,
+      best_accuracy REAL NOT NULL DEFAULT 0,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      violations_last INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, exam_id, step_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_ursp_user_exam ON user_roadmap_step_progress(user_id, exam_id);
+  `);
+
   seedInitialData(db);
 }
 
@@ -875,7 +895,7 @@ function seedInitialData(db) {
       subject_id: null,
       topic_id: null,
       title: 'NEET Full Syllabus Mock Test: 180 Questions (Physics, Chemistry, Bio)',
-      description: 'Timed 3 hour 20 minute test simulating NTA test pattern: Section A (35 mandatory) and Section B (10 of 15 optional).',
+      description: 'Timed 3-hour (180-minute) test simulating the official NTA 2025/2026 pattern: 180 compulsory MCQs (Physics 45, Chemistry 45, Biology 90) with +4 / -1 marking.',
       resource_type: 'mock',
       content: 'Full length mock test following latest NTA NEET guidelines.',
       file_url: null,

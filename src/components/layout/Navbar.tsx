@@ -313,7 +313,7 @@ export const Navbar: React.FC = () => {
                       className="dropdown-panel absolute top-full left-0 mt-2 w-64 bg-white dark:bg-[#111318] rounded-2xl shadow-xl border border-slate-200/90 dark:border-[#252932] p-1.5 z-50"
                     >
                       {navMenus.resources.map((item, idx) => {
-                        const Icon = [FolderOpen, Library, BookOpen, Newspaper][idx] || BookOpen;
+                        const Icon = [Target, FolderOpen, Library, BookOpen, Newspaper][idx] || BookOpen;
                         return (
                           <Link
                             key={item.path}

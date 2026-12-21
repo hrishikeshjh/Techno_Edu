@@ -11,6 +11,12 @@ import {
   searchRoadmapVideos,
 } from '../services/roadmap.mjs';
 import {
+  getBlueprintProgress,
+  listBlueprintSummaries,
+  submitStepCbt,
+  updateStepChecklist,
+} from '../services/blueprints.mjs';
+import {
   formatDuration,
   hydrateVideoRow,
   seedCuratedVideosIfEmpty,
@@ -53,6 +59,69 @@ export async function handleRoadmapRoutes({
 
     const videos = searchRoadmapVideos(db, { query, examId, subjectId, limit });
     return sendJson(res, 200, { success: true, videos, count: videos.length }), true;
+  }
+
+  // 2b. Exam Blueprint Roadmaps (Strict Study -> CBT Gate -> Unlock Next)
+  if (pathname === '/api/roadmap/blueprints' && req.method === 'GET') {
+    const user = getOptionalUser ? getOptionalUser(req) : null;
+    const summary = listBlueprintSummaries(db, user);
+    return sendJson(res, 200, { success: true, ...summary }), true;
+  }
+
+  const bpProgressMatch = /^\/api\/roadmap\/blueprints\/([^/]+)\/progress$/.exec(pathname);
+  if (bpProgressMatch && req.method === 'GET') {
+    const examId = decodeURIComponent(bpProgressMatch[1]);
+    const user = getOptionalUser ? getOptionalUser(req) : null;
+    const progress = getBlueprintProgress(db, examId, user);
+    if (!progress) {
+      sendJson(res, 404, { error: `Blueprint not found: ${examId}` });
+      return true;
+    }
+    sendJson(res, 200, { success: true, progress });
+    return true;
+  }
+
+  const bpStudyMatch = /^\/api\/roadmap\/blueprints\/([^/]+)\/step\/([^/]+)\/study$/.exec(pathname);
+  if (bpStudyMatch && req.method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const examId = decodeURIComponent(bpStudyMatch[1]);
+    const stepId = decodeURIComponent(bpStudyMatch[2]);
+    const body = await parseJsonBody(req);
+    const out = updateStepChecklist(db, {
+      user,
+      examId,
+      stepId,
+      completedIndices: body.completedIndices || [],
+    });
+    if (out.status !== 200) {
+      sendJson(res, out.status, { error: out.error, locked: out.status === 403 });
+      return true;
+    }
+    sendJson(res, 200, { success: true, progress: out.progress });
+    return true;
+  }
+
+  const bpCbtMatch = /^\/api\/roadmap\/blueprints\/([^/]+)\/step\/([^/]+)\/cbt-submit$/.exec(pathname);
+  if (bpCbtMatch && req.method === 'POST') {
+    const user = requireAuth(req, res);
+    if (!user) return true;
+    const examId = decodeURIComponent(bpCbtMatch[1]);
+    const stepId = decodeURIComponent(bpCbtMatch[2]);
+    const body = await parseJsonBody(req);
+    const out = submitStepCbt(db, {
+      user,
+      examId,
+      stepId,
+      answers: body.answers || {},
+      violations: body.violations || 0,
+    });
+    if (out.status !== 200) {
+      sendJson(res, out.status, { error: out.error, locked: out.status === 403 });
+      return true;
+    }
+    sendJson(res, 200, { success: true, result: out.result, progress: out.progress });
+    return true;
   }
 
   // 3. GET /api/roadmap/node/progress — Node progress summary
