@@ -12,6 +12,11 @@ interface BreadcrumbProps {
 }
 
 export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' }) => {
+  const normalizedItems =
+    items[0]?.label?.trim().toLowerCase() === 'home' && items[0]?.path === '/'
+      ? items.slice(1)
+      : items;
+
   return (
     <nav
       aria-label="Breadcrumb"
@@ -24,8 +29,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
         Home
       </Link>
 
-      {items.map((item, index) => {
-        const isLast = index === items.length - 1;
+      {normalizedItems.map((item, index) => {
+        const isLast = index === normalizedItems.length - 1;
         return (
           <React.Fragment key={index}>
             <span

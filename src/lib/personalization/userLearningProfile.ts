@@ -10,6 +10,7 @@ export interface User {
   country?: string;
   preferredLanguage?: string;
   isVerified?: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface UserLearningProfile {

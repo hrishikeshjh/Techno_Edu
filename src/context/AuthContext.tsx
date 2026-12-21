@@ -58,6 +58,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
   refreshUser: () => Promise<void>;
+  updateAvatar: (avatarUrl: string | null) => Promise<void>;
   submitOnboarding: (onboardingData: any) => Promise<void>;
   switchActiveCourse: (courseId: string) => Promise<void>;
   changePrimaryCourse: (newCourseId: string) => Promise<void>;
@@ -386,6 +387,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await fetchCurrentUser(getStoredToken() || token);
   };
 
+  const updateAvatar = useCallback(
+    async (avatarUrl: string | null) => {
+      const res = await fetch(getApiUrl('/api/auth/avatar'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: buildHeaders(token),
+        body: JSON.stringify({ avatarUrl }),
+      });
+      const data = await parseJsonResponse(res);
+      if (!res.ok) {
+        throw new Error(data?.error || 'Could not update profile photo.');
+      }
+      if (data?.user) {
+        setUser(data.user);
+      }
+    },
+    [token]
+  );
+
   const isAuthenticated = Boolean(user);
   const activeCourseId = user?.learningProfile?.activeCourseId || user?.learningProfile?.primaryCourseId || null;
   const primaryCourseId = user?.learningProfile?.primaryCourseId || null;
@@ -421,6 +441,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signOut: logout,
         refreshSession,
         refreshUser,
+        updateAvatar,
         submitOnboarding,
         switchActiveCourse,
         changePrimaryCourse,

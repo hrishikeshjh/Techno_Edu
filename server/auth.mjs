@@ -207,7 +207,7 @@ export function getUserFromToken(token) {
   const user = db.prepare(`
     SELECT id, full_name, email, date_of_birth, age, education_level,
            current_class_or_semester, institution, country, preferred_language,
-           role, is_verified, created_at, updated_at
+           role, avatar_url, is_verified, created_at, updated_at
     FROM users
     WHERE id = ?
   `).get(session.user_id);
@@ -239,6 +239,7 @@ export function getUserFromToken(token) {
     country: user.country,
     preferredLanguage: user.preferred_language,
     role: user.role,
+    avatarUrl: user.avatar_url || null,
     isVerified: Boolean(user.is_verified),
     is_verified: user.is_verified,
     createdAt: user.created_at,

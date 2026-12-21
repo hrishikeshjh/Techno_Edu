@@ -271,11 +271,11 @@ export function createApiRequestHandler() {
           if (pathname === '/api/auth/google' && req.method === 'POST') {
             if (!checkRateLimit(req, res, 'google', 20, 15 * 60 * 1000)) return;
             const body = await parseJsonBody(req);
-            const { email, name, avatarUrl, credential, accessToken } = body;
+            const { credential, accessToken } = body;
 
             let userEmail = '';
             let userName = '';
-            let userAvatar = avatarUrl || '';
+            let userAvatar = '';
             const configuredClientId = getConfiguredGoogleClientId();
             if (!configuredClientId) {
               return sendJson(res, 503, {
@@ -308,7 +308,9 @@ export function createApiRequestHandler() {
               }
               userEmail = profile.email;
               userName = profile.name || '';
-              userAvatar = profile.picture || userAvatar;
+              userAvatar = typeof profile.picture === 'string' && profile.picture.startsWith('https://')
+                ? profile.picture
+                : '';
             }
             // 2. Verify Google Identity Services ID token (JWT) via Google tokeninfo endpoint
             else if (credential && typeof credential === 'string') {
@@ -330,7 +332,9 @@ export function createApiRequestHandler() {
               }
               userEmail = payload.email;
               userName = payload.name || '';
-              userAvatar = payload.picture || userAvatar;
+              userAvatar = typeof payload.picture === 'string' && payload.picture.startsWith('https://')
+                ? payload.picture
+                : '';
             }
             // 3. No unverified fallback allowed
             else {
@@ -352,21 +356,29 @@ export function createApiRequestHandler() {
               const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
 
               db.prepare(`
-                INSERT INTO users (id, full_name, email, password_hash, salt, role, is_verified, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, 'student', 1, ?, ?)
-              `).run(userId, displayName, cleanEmail, hash, salt, now, now);
+                INSERT INTO users (id, full_name, email, password_hash, salt, role, avatar_url, is_verified, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'student', ?, 1, ?, ?)
+              `).run(userId, displayName, cleanEmail, hash, salt, userAvatar.trim() || null, now, now);
 
               userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-            } else if (!userRow.is_verified) {
-              // Pre-hijack defence: an unverified password account for this
-              // email may have been registered by someone else. Google has
-              // now proven ownership, so invalidate that password and any
-              // sessions before marking the account verified.
-              const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
-              db.prepare('UPDATE users SET is_verified = 1, password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
-                .run(hash, salt, new Date().toISOString(), userRow.id);
-              deleteAllUserSessions(userRow.id);
-              userRow.is_verified = 1;
+            } else {
+              // Keep a Google profile photo in sync only when the user has not
+              // uploaded a custom one, so a custom photo is never overwritten.
+              if (userAvatar && !String(userRow.avatar_url || '').trim()) {
+                db.prepare('UPDATE users SET avatar_url = ?, updated_at = ? WHERE id = ?')
+                  .run(userAvatar.trim(), new Date().toISOString(), userRow.id);
+              }
+              if (!userRow.is_verified) {
+                // Pre-hijack defence: an unverified password account for this
+                // email may have been registered by someone else. Google has
+                // now proven ownership, so invalidate that password and any
+                // sessions before marking the account verified.
+                const { hash, salt } = hashPassword('oauth_google_' + crypto.randomBytes(32).toString('hex'));
+                db.prepare('UPDATE users SET is_verified = 1, password_hash = ?, salt = ?, updated_at = ? WHERE id = ?')
+                  .run(hash, salt, new Date().toISOString(), userRow.id);
+                deleteAllUserSessions(userRow.id);
+                userRow.is_verified = 1;
+              }
             }
 
             // Create persistent 30-day session
@@ -545,6 +557,35 @@ export function createApiRequestHandler() {
             const user = requireAuth(req, res);
             if (!user) return;
             return sendJson(res, 200, { success: true, user });
+          }
+
+          // POST /api/auth/avatar — set or remove the signed-in user's photo.
+          // Clients upload a square, already-resized data URL (<= ~300 KB);
+          // remote URLs are not accepted here to avoid tracking/SSRF vectors.
+          if (pathname === '/api/auth/avatar' && req.method === 'POST') {
+            const user = requireAuth(req, res);
+            if (!user) return;
+            const body = await parseJsonBody(req);
+            const raw = body?.avatarUrl;
+            let nextAvatar = null;
+
+            if (raw !== null && raw !== undefined && raw !== '') {
+              if (typeof raw !== 'string') {
+                return sendJson(res, 400, { error: 'Invalid profile photo.' });
+              }
+              const validDataUrl = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(raw);
+              if (!validDataUrl || raw.length > 400_000) {
+                return sendJson(res, 400, {
+                  error: 'Profile photo must be a PNG, JPEG or WebP image under 300 KB.',
+                });
+              }
+              nextAvatar = raw;
+            }
+
+            db.prepare('UPDATE users SET avatar_url = ?, updated_at = ? WHERE id = ?')
+              .run(nextAvatar, new Date().toISOString(), user.id);
+            const updated = getUserFromToken(extractToken(req));
+            return sendJson(res, 200, { success: true, user: updated });
           }
 
           // POST /api/auth/verify-email (and /api/auth/verify-otp alias)

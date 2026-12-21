@@ -47,11 +47,18 @@ export function initDatabase(db) {
       country TEXT DEFAULT 'India',
       preferred_language TEXT DEFAULT 'English',
       role TEXT DEFAULT 'student',
+      avatar_url TEXT,
       is_verified INTEGER DEFAULT 1,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
   `);
+
+  // Migration for databases created before profile photos were supported.
+  const userColumns = db.prepare('PRAGMA table_info(users)').all();
+  if (!userColumns.some((column) => column.name === 'avatar_url')) {
+    db.exec('ALTER TABLE users ADD COLUMN avatar_url TEXT');
+  }
 
   // 2. Sessions table
   db.exec(`

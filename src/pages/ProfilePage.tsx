@@ -1,25 +1,59 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { COURSE_CONFIGS } from '../lib/personalization/courseConfig';
 import { Breadcrumb } from '../components/common/Breadcrumb';
+import { UserAvatar } from '../components/common/UserAvatar';
 import {
-  User,
-  Mail,
-  GraduationCap,
-  Calendar,
-  Clock,
-  Globe,
-  Settings,
-  BookOpen,
-  Award,
-  Layers,
-  ArrowRight,
+  Camera,
+  Loader2,
+  Trash2,
   ShieldCheck,
+  Settings,
+  GraduationCap,
+  Award,
 } from 'lucide-react';
 
+const AVATAR_SIZE = 256;
+
+/** Center-crops an image file to a square JPEG data URL for the profile photo. */
+function resizeImageToAvatarDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        const sourceSize = Math.min(img.naturalWidth, img.naturalHeight);
+        if (!sourceSize) throw new Error('Could not read that image.');
+        const sx = Math.floor((img.naturalWidth - sourceSize) / 2);
+        const sy = Math.floor((img.naturalHeight - sourceSize) / 2);
+        const canvas = document.createElement('canvas');
+        canvas.width = AVATAR_SIZE;
+        canvas.height = AVATAR_SIZE;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Could not process that image.');
+        ctx.drawImage(img, sx, sy, sourceSize, sourceSize, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      } catch (error) {
+        URL.revokeObjectURL(objectUrl);
+        reject(error);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not read that image. Please choose a PNG, JPEG or WebP photo.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
 export const ProfilePage: React.FC = () => {
-  const { user, activeCourseId, enrollments, isAuthenticated, isLoading } = useAuth();
+  const { user, activeCourseId, enrollments, isAuthenticated, isLoading, updateAvatar } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUpdatingPhoto, setIsUpdatingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -36,6 +70,44 @@ export const ProfilePage: React.FC = () => {
   const primaryConfig = user.learningProfile?.primaryCourseId
     ? COURSE_CONFIGS[user.learningProfile.primaryCourseId]
     : null;
+
+  const handlePhotoSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please choose a PNG, JPEG or WebP photo.');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setPhotoError('That image is too large. Please choose one under 10 MB.');
+      return;
+    }
+
+    setIsUpdatingPhoto(true);
+    setPhotoError(null);
+    try {
+      const dataUrl = await resizeImageToAvatarDataUrl(file);
+      await updateAvatar(dataUrl);
+    } catch (error: any) {
+      setPhotoError(error?.message || 'Could not update your profile photo.');
+    } finally {
+      setIsUpdatingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    setIsUpdatingPhoto(true);
+    setPhotoError(null);
+    try {
+      await updateAvatar(null);
+    } catch (error: any) {
+      setPhotoError(error?.message || 'Could not remove your profile photo.');
+    } finally {
+      setIsUpdatingPhoto(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#08090B] text-slate-900 dark:text-[#F8FAFC] pt-6 pb-20 transition-colors">
@@ -54,13 +126,35 @@ export const ProfilePage: React.FC = () => {
         <div className="bg-white dark:bg-[#111318] border border-slate-200 dark:border-[#252932] rounded-3xl p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-red to-rose-500 text-white font-extrabold text-xl flex items-center justify-center shadow-md">
-                {user.fullName
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()}
+              <div className="relative flex-shrink-0">
+                <UserAvatar
+                  fullName={user.fullName}
+                  avatarUrl={user.avatarUrl}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl shadow-md"
+                  textClassName="text-xl sm:text-2xl"
+                />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handlePhotoSelected}
+                  aria-label="Upload profile photo"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUpdatingPhoto}
+                  title="Change profile photo"
+                  aria-label="Change profile photo"
+                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-[#15171C] border border-slate-200 dark:border-[#252932] text-slate-600 dark:text-slate-300 hover:text-brand-red dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900/50 shadow-sm flex items-center justify-center transition-colors disabled:opacity-60"
+                >
+                  {isUpdatingPhoto ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="w-3.5 h-3.5" />
+                  )}
+                </button>
               </div>
 
               <div>
@@ -78,7 +172,24 @@ export const ProfilePage: React.FC = () => {
                   <span>Level: <strong>{user.educationLevel || 'Undergraduate'}</strong></span>
                   <span>•</span>
                   <span>Language: <strong>{user.preferredLanguage || 'English'}</strong></span>
+                  {user.avatarUrl && (
+                    <>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        disabled={isUpdatingPhoto}
+                        className="inline-flex items-center gap-1 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors disabled:opacity-60"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove photo</span>
+                      </button>
+                    </>
+                  )}
                 </div>
+                {photoError && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">{photoError}</p>
+                )}
               </div>
             </div>
 

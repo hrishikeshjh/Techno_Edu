@@ -286,3 +286,36 @@ test('state-changing requests from untrusted origins are rejected (CSRF)', async
   });
   assert.equal(sameOrigin.status, 200);
 });
+
+test('avatar endpoint saves, rejects unsafe URLs, and clears profile photos', async () => {
+  const login = await call('POST', '/api/auth/login', {
+    body: { email: EMAIL, password: PASSWORD },
+  });
+  assert.equal(login.status, 200);
+  const headers = { authorization: `Bearer ${login.json.token}` };
+
+  const remote = await call('POST', '/api/auth/avatar', {
+    headers,
+    body: { avatarUrl: 'https://evil.example.com/tracker.png' },
+  });
+  assert.equal(remote.status, 400);
+
+  const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+  const saved = await call('POST', '/api/auth/avatar', {
+    headers,
+    body: { avatarUrl: tinyPng },
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.json.user.avatarUrl, tinyPng);
+
+  const me = await call('GET', '/api/auth/me', { headers });
+  assert.equal(me.status, 200);
+  assert.equal(me.json.user.avatarUrl, tinyPng);
+
+  const cleared = await call('POST', '/api/auth/avatar', {
+    headers,
+    body: { avatarUrl: null },
+  });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.json.user.avatarUrl, null);
+});

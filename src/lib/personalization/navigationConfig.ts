@@ -8,6 +8,19 @@ export interface NavLinkItem {
   isAction?: boolean;
 }
 
+export interface NavDropdownItem {
+  name: string;
+  path: string;
+  description?: string;
+}
+
+export interface CourseNavMenus {
+  primary: NavLinkItem[];
+  practice: NavDropdownItem[];
+  resources: NavDropdownItem[];
+  subjects: NavDropdownItem[];
+}
+
 export function getCourseNavigation(activeCourseId?: string | null, isAuthenticated = false): NavLinkItem[] {
   if (!isAuthenticated) {
     // Minimal public navigation: no course categories, library, exams, or blogs
@@ -17,29 +30,47 @@ export function getCourseNavigation(activeCourseId?: string | null, isAuthentica
     ];
   }
 
-  if (activeCourseId) {
-    const courseConfig = COURSE_CONFIGS[activeCourseId];
-    if (courseConfig) {
-      // Ensure Blogs and Study Planner are accessible alongside course-specific links
-      const links = [...courseConfig.navLinks];
-      if (!links.some((l) => l.path === '/library')) {
-        links.push({ name: 'Library', path: '/library' });
+  return [
+    { name: 'Dashboard', path: '/dashboard' },
+    { name: 'Lectures', path: '/lectures' },
+  ];
+}
+
+export function getCourseNavMenus(activeCourseId?: string | null): CourseNavMenus {
+  const slug = activeCourseId || 'ugc-net';
+  const courseConfig = activeCourseId ? COURSE_CONFIGS[activeCourseId] : null;
+  const hubLink = courseConfig?.navLinks.find((l) => l.path.startsWith('/exams/'));
+
+  const practice: NavDropdownItem[] = [
+    { name: 'AI Mock Generator', path: '/mock-test-generator', description: 'Create custom practice tests' },
+    { name: 'Course CBT Mocks', path: `/courses/${slug}/mock-tests`, description: 'Timed exam simulations' },
+    { name: 'Previous Year Papers', path: `/courses/${slug}/pyq`, description: 'Solved PYQ archive' },
+    { name: 'Mock Test History', path: '/mock-test-history', description: 'Review past attempts' },
+  ];
+
+  const resources: NavDropdownItem[] = [
+    { name: 'Study Materials', path: `/courses/${slug}/resources`, description: 'Course notes & guides' },
+    { name: 'Library', path: '/library', description: 'NCERT & OER PDFs' },
+    { name: 'My Learning', path: '/my-learning', description: 'Saved progress & plans' },
+    { name: 'Blogs', path: '/blogs', description: 'Guides & study strategies' },
+  ];
+
+  const subjects: NavDropdownItem[] = [];
+  if (hubLink) {
+    subjects.push({ name: hubLink.name, path: hubLink.path });
+  }
+  if (courseConfig) {
+    for (const link of courseConfig.navLinks) {
+      if (link.path.includes('/subjects/')) {
+        subjects.push({ name: link.name, path: link.path });
       }
-      if (!links.some((l) => l.path === '/blogs')) {
-        links.push({ name: 'Blogs', path: '/blogs' });
-      }
-      return links;
     }
   }
 
-  // Authenticated fallback when no specific course config matches
-  return [
-    { name: 'Dashboard', path: '/dashboard' },
-    { name: 'Lectures & Ladder', path: '/lectures' },
-    { name: 'My Learning', path: '/my-learning' },
-    { name: 'Study Materials', path: activeCourseId ? `/courses/${activeCourseId}/resources` : '/courses' },
-    { name: 'Library', path: '/library' },
-    { name: 'Blogs', path: '/blogs' },
-    { name: 'Profile', path: '/profile' },
-  ];
+  return {
+    primary: getCourseNavigation(activeCourseId, true),
+    practice,
+    resources,
+    subjects,
+  };
 }
