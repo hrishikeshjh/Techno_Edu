@@ -33,8 +33,10 @@ export function getYouTubeThumbnailUrl(
   const idFromPreferred = extractYouTubeVideoId(preferredUrl);
   const id = extractYouTubeVideoId(videoIdOrUrl) || idFromPreferred;
   if (id) {
-    // Only reuse preferred URL if it is already served from YouTube's thumbnail CDN.
-    if (preferredUrl && YT_THUMB_HOST_RE.test(preferredUrl)) {
+    // Only reuse the preferred URL if it is served from YouTube's thumbnail
+    // CDN *and* belongs to this video; a stale thumbnail for a different
+    // video would otherwise be shown as this video's thumbnail.
+    if (preferredUrl && idFromPreferred === id && YT_THUMB_HOST_RE.test(preferredUrl)) {
       return preferredUrl;
     }
     return `https://i.ytimg.com/vi/${id}/${quality}`;
@@ -54,13 +56,19 @@ export function handleYouTubeThumbnailError(
   const id = extractYouTubeVideoId(videoId) || extractYouTubeVideoId(img.currentSrc || img.src);
   if (!id) return;
 
-  const step = Number(img.dataset.ytFallbackStep || '0');
+  // Skip ladder entries that equal the URL that just failed. The default
+  // thumbnail is already hqdefault, so retrying it would leave img.src
+  // unchanged, fire no further error event, and strand the broken image
+  // instead of stepping down to mqdefault.
+  let step = Number(img.dataset.ytFallbackStep || '0');
+  let nextSrc = '';
+  while (step < YT_QUALITY_LADDER.length) {
+    nextSrc = `https://i.ytimg.com/vi/${id}/${YT_QUALITY_LADDER[step]}`;
+    if (nextSrc !== img.src && nextSrc !== img.currentSrc) break;
+    step++;
+  }
   if (step >= YT_QUALITY_LADDER.length) return;
 
   img.dataset.ytFallbackStep = String(step + 1);
-  const nextQuality = YT_QUALITY_LADDER[step];
-  const nextSrc = `https://i.ytimg.com/vi/${id}/${nextQuality}`;
-  if (img.src !== nextSrc) {
-    img.src = nextSrc;
-  }
+  img.src = nextSrc;
 }
