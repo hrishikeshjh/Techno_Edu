@@ -14,7 +14,11 @@ export function getSafeRedirectPath(raw: string | null | undefined, fallback = '
     return fallback;
   }
   const pathOnly = trimmed.split('?')[0].split('#')[0];
-  if (AUTH_ROUTES.includes(pathOnly)) {
+  // React Router matches routes case-insensitively and ignores trailing
+  // slashes, so '/LOGIN' and '/login/' land on the auth page too and
+  // must be treated as auth routes, not safe redirect targets.
+  const normalizedPath = pathOnly.toLowerCase().replace(/\/+$/, '') || '/';
+  if (AUTH_ROUTES.includes(normalizedPath)) {
     return fallback;
   }
   return trimmed;
